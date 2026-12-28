@@ -1,12 +1,24 @@
-# Poster Wall
+# Mockup Maker
+
+**[Open the Mockup Maker](https://robxc.github.io/mockup-maker/)**
+
+![A laptop, phone, framed posters, street poster, book, business cards, mug and shop sign made with the Mockup Maker](studio/preview.webp)
+
+A free tool for showing your designs in realistic photos. Add your images, choose a scene and a colour grade, set the light, and download a PNG or JPG.
+
+The scenes were modelled and lit in Blender. Each one was rendered twice, with a white surface where the artwork goes and with a black one. Light adds up, so `black + artwork × (white − black)` is the picture that render would have given with your artwork in it, including its real shadows, folds and reflections. A WebGL shader does that sum in the browser, then adds the glow, contrast, colour grade and grain. Your images are never uploaded.
+
+Surface scans and room light come from [Poly Haven](https://polyhaven.com) (CC0).
+
+## Poster Wall
 
 A web component that hangs your images as framed posters under a moving lamp. No libraries, no build step.
 
-**[Try the live demo](https://robxc.github.io/poster-wall/)** · **[Open the Mockup Maker](https://robxc.github.io/poster-wall/studio/)**
+**[See the Poster Wall](https://robxc.github.io/mockup-maker/wall.html)**
 
 ![Seven framed posters on a dark wall, lit by a lamp](demo/preview.webp)
 
-## Use it
+### Use it
 
 Copy the two files in `src/` into your project, then put images inside the tag:
 
@@ -34,17 +46,7 @@ For your own colours, set `--wall`, `--wall-text`, `--mat`, `--frame-light` and 
 
 Call `wall.show(2)` to open the third poster. The wall fires `poster-open` with `{ index, image }` whenever one is opened, and re-hangs itself when you add or remove images.
 
-## Mockup Maker
-
-![A laptop, phone, framed posters, street poster, book, business cards, mug and shop sign made with the Mockup Maker](studio/preview.webp)
-
-The [`studio/`](studio) folder is a free tool. Add your images, choose a scene and a colour grade, set the light, and download a PNG or JPG.
-
-The scenes were modelled and lit in Blender. Each one was rendered twice, with a white surface where the artwork goes and with a black one. Light adds up, so `black + artwork × (white − black)` is the picture that render would have given with your artwork in it, including its real shadows, folds and reflections. A WebGL shader does that sum in the browser, then adds the glow, contrast, colour grade and grain. Your images are never uploaded.
-
-Surface scans and room light come from [Poly Haven](https://polyhaven.com) (CC0).
-
-## How it works
+### How it works
 
 **Hanging.** Giving every poster the same height makes wide ones overpower tall ones. Here every poster gets the same *area*, and each row shares a centre line, as in a gallery. Row breaks are chosen by comparing every possible split and keeping the most even one, so the last poster isn't left stranded.
 
@@ -54,7 +56,7 @@ Surface scans and room light come from [Poly Haven](https://polyhaven.com) (CC0)
 
 The maths is in [`src/geometry.js`](src/geometry.js), separate from the page so it can be tested on its own.
 
-## Run the demo
+## Run it yourself
 
 You need Node.js 21 or newer. There is nothing to install.
 

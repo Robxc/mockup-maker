@@ -3,64 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A web component that hangs your images as framed posters under a moving lamp. No libraries, no build step.">
-<title>Poster Wall</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232b3a42'/%3E%3Cpath d='M9 5h14v22H9z' fill='%23faf8f3' stroke='%23d0a067' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="demo/fonts/archivo.woff2">
-<link rel="stylesheet" href="demo/demo.css">
-<script type="module" src="src/poster-wall.js"></script>
-<script type="module" src="demo/demo.js"></script>
+<meta http-equiv="refresh" content="0; url=studio/">
+<title>Mockup Maker</title>
 </head>
 <body>
-<main>
-  <poster-wall wall="ink" frame="oak">
-    <h1 slot="title">Poster Wall</h1>
-    <img src="demo/posters/lake.webp" width="800" height="1200" alt="Lake: a sailing boat in front of a red setting sun">
-    <img src="demo/posters/rain.webp" width="1500" height="1000" alt="Rain: a yellow umbrella in heavy blue rain">
-    <img src="demo/posters/moth.webp" width="900" height="1200" alt="Moth: a moth in the light of a hanging lamp">
-    <img src="demo/posters/echo.webp" width="1000" height="1000" alt="Echo: red rings spreading from a blue dot">
-    <img src="demo/posters/mango.webp" width="800" height="1200" alt="Mango: a ripe mango on deep green">
-    <img src="demo/posters/night-bus.webp" width="1500" height="1000" alt="Night bus: a pink bus with one passenger, under a crescent moon">
-    <img src="demo/posters/summit.webp" width="800" height="1200" alt="Summit: a pale moon over red mountain ridges">
-  </poster-wall>
-
-  <section class="try" aria-labelledby="try-title">
-    <div class="intro">
-      <h2 id="try-title">Hang your own</h2>
-      <p>Put images inside one tag and they become framed posters. Move across the wall to move the lamp, or open a poster to see it full size.</p>
-      <div class="actions">
-        <label class="button"><input id="files" type="file" accept="image/*" multiple>Choose images</label>
-        <button id="reset" class="button quiet" type="button" hidden>Bring back the samples</button>
-      </div>
-      <p>Want your design photographed on a laptop, phone, mug or shop sign? <a href="studio/">Open the Mockup Maker</a>.</p>
-      <p class="note" id="note" role="status">Your images stay on this device. You can also drop them on the wall.</p>
-    </div>
-
-    <form class="settings">
-      <fieldset>
-        <legend>Wall</legend>
-        <label><input type="radio" name="wall" value="plaster"><i style="--swatch:#d8d0c2"></i>Plaster</label>
-        <label><input type="radio" name="wall" value="ink" checked><i style="--swatch:#2b3a42"></i>Ink</label>
-        <label><input type="radio" name="wall" value="clay"><i style="--swatch:#b9573a"></i>Clay</label>
-      </fieldset>
-      <fieldset>
-        <legend>Frame</legend>
-        <label><input type="radio" name="frame" value="black"><i style="--swatch:#1d1a18"></i>Black</label>
-        <label><input type="radio" name="frame" value="oak" checked><i style="--swatch:#b98650"></i>Oak</label>
-        <label><input type="radio" name="frame" value="white"><i style="--swatch:#ffffff"></i>White</label>
-      </fieldset>
-    </form>
-
-    <div class="code">
-      <pre tabindex="0" aria-label="Code for this wall"><code id="code"></code></pre>
-      <button id="copy" class="button quiet" type="button">Copy code</button>
-    </div>
-  </section>
-</main>
-<footer>
-  <p>Designed and built by <a href="https://robert-showcase.vercel.app">Robert</a>. No libraries, no build step.</p>
-  <p><a href="studio/">Mockup Maker</a></p>
-  <p><a href="https://github.com/Robxc/poster-wall">Read the code</a></p>
-</footer>
+<p><a href="studio/">Open the Mockup Maker</a></p>
 </body>
 </html>
