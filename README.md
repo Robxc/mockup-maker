@@ -6,6 +6,25 @@
 
 A free tool for showing your designs in realistic photos. It runs in the browser, needs no account, and never uploads your images.
 
+## What is a mockup?
+
+A mockup is a picture of your design in real life: your website on a laptop, your poster on a wall, or your logo on a mug. It shows what the finished thing could look like before anything is printed, built or bought.
+
+## Why use one?
+
+A flat image shows what you made. A mockup also shows what it is for.
+
+- **People understand it faster.** A client may struggle to picture a logo file as a shop sign. A photo of the sign shows them.
+- **You can spot problems early.** Text that is too small or colours that are too weak are easier to notice on a phone or a wall than in a design program.
+- **Your work looks finished.** Portfolios, proposals and social posts look more complete with a photo than with a bare screenshot.
+- **It saves time and money.** You don't need to print a sample, borrow a laptop or set up a photo shoot.
+
+It is useful for designers, developers, students, small businesses and anyone else with something to show.
+
+**Example:** you designed a logo for a café. Instead of sending only the logo, send it on a mug, a business card and a shop sign. The owner can see their café, not just a drawing.
+
+Want to present a whole website or app, with its description and links? Use the [Project Previewer](https://robxc.github.io/project-previewer/).
+
 ## Make a mockup
 
 1. Choose a scene.
