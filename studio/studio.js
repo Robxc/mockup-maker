@@ -29,10 +29,10 @@ function settings() {
 const size = () => $("#size").value.split("x").map(Number);
 
 // Loads what the chosen scene needs, then takes the picture at the given size.
-async function photograph(width, height) {
+async function photograph(width, height, small = false) {
   const id = scene();
   const [view, samples] = await Promise.all([
-    openScene(id, width > height ? "wide" : "tall"),
+    openScene(id, width > height ? "wide" : "tall", small),
     own.length ? null : Promise.all(scenes[id].samples.map(openOnce)),
   ]);
   return photographer.take(view, { width, height, images: samples ?? own, ...settings() });
@@ -46,10 +46,10 @@ function refresh() {
     waiting = 0;
     const turn = ++latest;
     const [width, height] = size();
-    const scale = Math.min(1, 1500 / Math.max(width, height));
+    const scale = Math.min(1, 1200 / Math.max(width, height));
     const slow = setTimeout(() => stage.setAttribute("aria-busy", "true"), 150);
     try {
-      const picture = await photograph(Math.round(width * scale), Math.round(height * scale));
+      const picture = await photograph(Math.round(width * scale), Math.round(height * scale), true);
       // Someone who has already picked another scene should not see this one flash by.
       if (turn !== latest) return;
       preview.width = picture.width;
@@ -188,6 +188,7 @@ async function add(list) {
 async function download(button) {
   const format = button.dataset.format;
   button.disabled = true;
+  status.textContent = "Making your full-size picture…";
   try {
     const [width, height] = size();
     const picture = await photograph(width, height);

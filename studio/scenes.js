@@ -27,16 +27,19 @@ export function openOnce(address) {
   return kept.get(address);
 }
 
-/** Loads the renders for a scene, from the wide or the tall camera. */
-export function openScene(id, framing) {
-  const key = `${id}/${framing}`;
+/**
+ * Loads the renders for a scene, from the wide or the tall camera. The small ones are
+ * far lighter and sharp enough for the page; downloads use the full ones.
+ */
+export function openScene(id, framing, small = false) {
+  const key = `${id}/${framing}${small ? "-small" : ""}`;
   if (!kept.has(key)) {
-    const at = (name) => openImage(`scenes/${id}/${framing}-${name}.webp`);
+    const at = (name) => openImage(`scenes/${key}-${name}.webp`);
     const loading = fetch(`scenes/${id}/${framing}.json`)
       .then((answer) => (answer.ok ? answer.json() : Promise.reject(new Error(`${key} is missing`))))
       .then(async (meta) => {
         const [white, black, masks, wall] = await Promise.all([at("white"), at("black"), at("masks"), meta.wall ? at("wall") : null]);
-        return { meta, white, black, masks, wall };
+        return { meta: { ...meta, width: white.naturalWidth, height: white.naturalHeight }, white, black, masks, wall };
       });
     kept.set(key, loading.catch((error) => (kept.delete(key), Promise.reject(error))));
   }
