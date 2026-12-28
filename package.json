@@ -1,0 +1,15 @@
+{
+  "name": "poster-wall",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A web component that hangs your images as framed posters under a moving lamp.",
+  "type": "module",
+  "exports": "./src/poster-wall.js",
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=21" },
+  "author": "Robert",
+  "license": "MIT"
+}

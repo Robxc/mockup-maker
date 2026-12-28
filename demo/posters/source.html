@@ -1,0 +1,88 @@
+<!doctype html>
+<!-- The sample posters, drawn in code. Each <svg> was saved as a WebP file for the demo. -->
+<meta charset="utf-8">
+<title>Poster sources</title>
+<style>
+  @font-face { font-family: Archivo; src: url(../fonts/archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+  body { margin: 0; }
+  svg { display: block; }
+  text { font-family: Archivo; font-weight: 900; font-stretch: 125%; }
+</style>
+<body>
+<script>
+const range = (n) => [...Array(n).keys()];
+// Repeatable randomness, so the posters come out the same every time.
+const random = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const poster = (id, w, h, art) =>
+  document.body.insertAdjacentHTML("beforeend", `<svg id="${id}" xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${art}</svg>`);
+
+poster("lake", 800, 1200, `
+  <rect width="800" height="1200" fill="#f3b33d"/>
+  <circle cx="400" cy="560" r="270" fill="#e4472b"/>
+  <rect y="560" width="800" height="640" fill="#0d4f5c"/>
+  ${range(11).map((i) => `<rect x="${400 - (262 - i * 17)}" y="${584 + i * 38}" width="${(262 - i * 17) * 2}" height="${22 - i * 1.4}" rx="${11 - i * 0.7}" fill="#e4472b"/>`).join("")}
+  <path d="M470 520h190l-34 40H506z" fill="#0d2b33"/><path d="M560 510V350l74 150z" fill="#fbf3df"/>
+  <text x="48" y="190" font-size="190" textLength="704" lengthAdjust="spacingAndGlyphs" fill="#0d2b33">LAKE</text>
+  <text x="50" y="1148" font-size="34" fill="#f3b33d">Last boat before dark</text>`);
+
+poster("moth", 900, 1200, `
+  <rect width="900" height="1200" fill="#17141f"/>
+  <path d="M450 210 40 1200h820z" fill="#f7d04a"/>
+  <path d="M330 210a120 120 0 0 1 240 0z" fill="#f2efe6"/><rect x="444" width="12" height="96" fill="#f2efe6"/>
+  <g transform="translate(450 690)" fill="#e4572e">
+    <path d="M-12-70C-90-190-280-210-300-120-314-50-200 20-14 20zM12-70C90-190 280-210 300-120 314-50 200 20 14 20z"/>
+    <path d="M-12 20C-120 20-200 80-170 150-140 210-40 160-10 60zM12 20C120 20 200 80 170 150 140 210 40 160 10 60z"/>
+    <rect x="-20" y="-96" width="40" height="190" rx="20" fill="#17141f"/>
+    <path d="M-8-90q-20-60-66-80M8-90q20-60 66-80" fill="none" stroke="#17141f" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="-200" cy="-84" r="34" fill="#f2efe6"/><circle cx="200" cy="-84" r="34" fill="#f2efe6"/><circle cx="-200" cy="-84" r="14" fill="#17141f"/><circle cx="200" cy="-84" r="14" fill="#17141f"/>
+  </g>
+  <text x="450" y="1120" text-anchor="middle" font-size="150" textLength="640" lengthAdjust="spacingAndGlyphs" fill="#17141f">MOTH</text>`);
+
+poster("echo", 1000, 1000, `
+  <rect width="1000" height="1000" fill="#f1e8d8"/>
+  ${range(9).map((i) => `<circle cx="${310 + i * 20}" cy="${690 - i * 20}" r="${440 - i * 46}" fill="${["#c8301f", "#f1e8d8"][i % 2]}"/>`).join("")}
+  <circle cx="478" cy="522" r="34" fill="#1b2a6b"/>
+  <text x="56" y="190" font-size="170" textLength="888" lengthAdjust="spacingAndGlyphs" fill="#1b2a6b">ECHO</text>
+  <text x="944" y="946" text-anchor="end" font-size="34" fill="#1b2a6b">Say it again</text>`);
+
+const drop = random(7);
+poster("rain", 1500, 1000, `
+  <rect width="1500" height="1000" fill="#1f4fd1"/>
+  ${range(120).map(() => { const x = drop() * 1700 - 60, y = drop() * 1060 - 80, l = 50 + drop() * 110; return `<path d="M${x} ${y}l${-l * 0.36} ${l}" stroke="#9fc4ff" stroke-width="7" stroke-linecap="round"/>`; }).join("")}
+  <path d="M810 640a300 300 0 0 1 600 0z" fill="#ffd23f"/>
+  <path d="M910 640a200 300 0 0 1 400 0z" fill="#ff8a3d"/><path d="M1035 640a75 300 0 0 1 150 0z" fill="#ffd23f"/>
+  <path d="M1110 330v490a52 52 0 0 1-104 0" fill="none" stroke="#0c1f57" stroke-width="18" stroke-linecap="round"/>
+  <text x="70" y="900" font-size="230" textLength="800" lengthAdjust="spacingAndGlyphs" fill="#fff">RAIN</text>`);
+
+poster("mango", 800, 1200, `
+  <rect width="800" height="1200" fill="#0f6b46"/>
+  <path d="M400 300C610 240 730 420 700 640 670 850 520 1010 350 990 150 965 70 800 110 620 145 450 260 340 400 300z" fill="#ff9b21"/>
+  <path d="M400 300C610 240 730 420 700 640 670 850 520 1010 350 990 560 860 620 520 400 300z" fill="#ef4f23"/>
+  <path d="M400 306c-8-60 6-110 40-150" fill="none" stroke="#3b2413" stroke-width="22" stroke-linecap="round"/>
+  <path d="M436 190c80-120 220-130 300-90-50 100-180 160-300 90z" fill="#b7dd3c"/>
+  <path d="M188 620c14-90 60-150 130-190" fill="none" stroke="#ffe08a" stroke-width="26" stroke-linecap="round"/>
+  <text x="400" y="1140" text-anchor="middle" font-size="150" textLength="690" lengthAdjust="spacingAndGlyphs" fill="#ffe08a">MANGO</text>`);
+
+poster("night-bus", 1500, 1000, `
+  <rect width="1500" height="1000" fill="#3a1d5c"/>
+  <rect y="770" width="1500" height="230" fill="#1d0e33"/>
+  <circle cx="1260" cy="180" r="84" fill="#f7efe0"/><circle cx="1224" cy="160" r="78" fill="#3a1d5c"/>
+  <path d="M150 370a60 60 0 0 1 60-60h1010a130 130 0 0 1 130 130v350H150z" fill="#ff5d73"/>
+  ${range(5).map((i) => `<rect x="${206 + i * 176}" y="380" width="148" height="170" rx="16" fill="${i === 3 ? "#3a1d5c" : "#ffe27a"}"/>`).join("")}
+  <path d="M1092 380h130a72 72 0 0 1 72 72v220h-202z" fill="#ffe27a"/>
+  ${[250, 602, 954].map((x, i) => i === 1 ? `<circle cx="${x}" cy="466" r="34" fill="#3a1d5c"/><path d="M${x - 52} 550a52 52 0 0 1 104 0z" fill="#3a1d5c"/>` : "").join("")}
+  <rect x="150" y="630" width="910" height="16" fill="#3a1d5c"/>
+  ${[390, 1110].map((x) => `<circle cx="${x}" cy="790" r="88" fill="#150a26"/><circle cx="${x}" cy="790" r="36" fill="#f7efe0"/>`).join("")}
+  <path d="M1350 700l150-40v170l-150-60z" fill="#ffe27a"/>
+  <text x="74" y="220" font-size="150" textLength="1000" lengthAdjust="spacingAndGlyphs" fill="#f7efe0">NIGHT BUS</text>`);
+
+poster("summit", 800, 1200, `
+  <rect width="800" height="1200" fill="#f0c9b8"/>
+  <circle cx="545" cy="430" r="150" fill="#fbf4ea"/>
+  <path d="M0 700 190 470l110 120 130-210 170 250 200-150v720H0z" fill="#d9775f"/>
+  <path d="M0 850 150 690l150 130 190-250 310 340v290H0z" fill="#9c3f47"/>
+  <path d="M0 1010 220 830l190 170 150-120 240 200v120H0z" fill="#4c1f38"/>
+  <path d="M392 700 490 570l106 116-52-14-44 44-40-34z" fill="#fbf4ea"/>
+  <text x="50" y="196" font-size="150" textLength="700" lengthAdjust="spacingAndGlyphs" fill="#4c1f38">SUMMIT</text>
+  <text x="50" y="1146" font-size="34" fill="#f0c9b8">Start before sunrise</text>`);
+</script>
