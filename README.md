@@ -2,7 +2,7 @@
 
 A web component that hangs your images as framed posters under a moving lamp. No libraries, no build step.
 
-**[Try the live demo](https://robxc.github.io/poster-wall/)**
+**[Try the live demo](https://robxc.github.io/poster-wall/)** · **[Open the Mockup Maker](https://robxc.github.io/poster-wall/studio/)**
 
 ![Seven framed posters on a dark wall, lit by a lamp](demo/preview.webp)
 
@@ -34,6 +34,14 @@ For your own colours, set `--wall`, `--wall-text`, `--mat`, `--frame-light` and 
 
 Call `wall.show(2)` to open the third poster. The wall fires `poster-open` with `{ index, image }` whenever one is opened, and re-hangs itself when you add or remove images.
 
+## Mockup Maker
+
+![Phones, a laptop, business cards, a book, a sign and posters made with the Mockup Maker](studio/preview.webp)
+
+The [`studio/`](studio) folder is a free tool built on the same layout and light. Add your images, choose posters, phones, a laptop, business cards, a book or a logo sign, move the lamp, and download a PNG or JPG. With the background turned off, the PNG is transparent.
+
+Everything is drawn in the browser on a canvas, so your images are never uploaded. The preview and the download use the same drawing code at different sizes, so what you see is what you get.
+
 ## How it works
 
 **Hanging.** Giving every poster the same height makes wide ones overpower tall ones. Here every poster gets the same *area*, and each row shares a centre line, as in a gallery. Row breaks are chosen by comparing every possible split and keeping the most even one, so the last poster isn't left stranded.
@@ -55,6 +63,6 @@ npm test
 
 ## Credits
 
-Designed and built by [Robert](https://robert-showcase.vercel.app). The sample posters are original and drawn in code in [`demo/posters/source.html`](demo/posters/source.html). The demo uses the [Archivo](https://fonts.google.com/specimen/Archivo) typeface under the [Open Font License](demo/fonts/OFL.txt).
+Designed and built by [Robert](https://robert-showcase.vercel.app). The sample posters are original and drawn in code in [`demo/posters/source.html`](demo/posters/source.html), and the sample screens in [`studio/samples/source.html`](studio/samples/source.html). The demo uses the [Archivo](https://fonts.google.com/specimen/Archivo) typeface under the [Open Font License](demo/fonts/OFL.txt).
 
 [MIT licence](LICENSE).

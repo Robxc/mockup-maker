@@ -81,3 +81,28 @@ export function castShadow(centre, lamp, depth) {
   const lit = (lamp.z / Math.hypot(distance, lamp.z)) ** 3;
   return { x: dx * scale, y: dy * scale, dim: 1 - lit };
 }
+
+/**
+ * Finds the largest hang that fits a fixed area, such as a picture to download.
+ * Frames and gaps grow with the posters. No poster is shrunk on its own, so they
+ * all keep the same area.
+ *
+ * @returns {{size: number, height: number, frames: object[]}}
+ */
+export function hangToFit(posters, width, height) {
+  const at = (size) => ({
+    size,
+    ...hang(posters, width, { size, gap: size * 0.22, mount: size * 0.1 }),
+  });
+  let low = 0;
+  let high = Math.max(width, height) * 2;
+  for (let i = 0; i < 40; i++) {
+    const size = (low + high) / 2;
+    const fits =
+      at(size).height <= height &&
+      posters.every(({ ratio, weight = 1 }) => size * Math.sqrt(ratio * weight) + size * 0.2 <= width);
+    if (fits) low = size;
+    else high = size;
+  }
+  return at(low);
+}

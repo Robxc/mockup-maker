@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { castShadow, hang } from "../src/geometry.js";
+import { castShadow, hang, hangToFit } from "../src/geometry.js";
 
 const close = (a, b, message) => assert.ok(Math.abs(a - b) < 0.01, `${message ?? ""} ${a} vs ${b}`);
 const shapes = (...ratios) => ratios.map((ratio) => ({ ratio }));
@@ -66,4 +66,16 @@ test("a poster right under the lamp is fully lit, and shadows have a limit", () 
   const lamp = { x: 0, y: 0, z: 100 };
   assert.deepEqual(castShadow({ x: 0, y: 0 }, lamp, 16), { x: 0, y: 0, dim: 0 });
   close(castShadow({ x: 1e6, y: 0 }, lamp, 16).x, 48);
+});
+
+test("posters fill a fixed area without spilling out or changing relative size", () => {
+  for (const [width, height] of [[2400, 1600], [1000, 1900], [500, 500]])
+    for (const posters of [shapes(1), shapes(0.66, 1.5, 1), shapes(0.6, 0.7, 1.5, 1, 2, 0.75, 1)]) {
+      const hung = hangToFit(posters, width, height);
+      assert.ok(hung.height <= height + 0.01 && hung.height > 0);
+      for (const { x, w, h } of hung.frames) {
+        assert.ok(x >= -0.02 && x + w <= width + 0.02);
+        close((w - hung.size * 0.2) * (h - hung.size * 0.2), hung.size ** 2);
+      }
+    }
 });

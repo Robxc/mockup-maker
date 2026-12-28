@@ -1,0 +1,120 @@
+@font-face {
+  font-family: Archivo;
+  src: url(../demo/fonts/archivo.woff2) format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+:root {
+  --paper: #f3f0e9;
+  --ink: #1c2429;
+  --soft: #4d585e;
+  --line: #cfc9bc;
+  --focus: #0b5fff;
+  accent-color: var(--ink);
+}
+/* Keeps a focused control clear of the pinned download bar, or the preview on phones. */
+html { scroll-padding-block: 16px 170px; }
+* { box-sizing: border-box; }
+::selection { background: #d0a067; color: #1c2429; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.5 Archivo, sans-serif; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+a { color: inherit; text-underline-offset: 0.2em; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 14px clamp(16px, 2.4vw, 32px);
+  border-bottom: 1px solid var(--line);
+}
+header a { display: inline-flex; align-items: center; min-height: 44px; }
+h1 { font-size: 26px; font-weight: 850; font-stretch: 125%; letter-spacing: -0.02em; line-height: 1.1; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; }
+.stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  height: 100vh;
+  height: 100dvh;
+  padding: clamp(14px, 2.4vw, 32px);
+}
+canvas {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 120px);
+  /* Shows through when the background is off. */
+  background: repeating-conic-gradient(#e2ddd1 0 25%, #faf8f3 0 50%) 0 0 / 22px 22px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.stage.dropping canvas { outline: 4px dashed var(--ink); outline-offset: 5px; }
+#status { min-height: 1.5em; color: var(--soft); text-align: center; }
+form { display: grid; align-content: start; gap: 28px; padding: 28px clamp(16px, 2.4vw, 32px) 40px; border-left: 1px solid var(--line); }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+fieldset[hidden] { display: none; }
+legend, h2, .download > label { font-size: 16px; font-weight: 700; line-height: 1.5; }
+legend { margin-bottom: 8px; padding: 0; }
+#scenes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.scene { cursor: pointer; }
+.scene canvas { width: 100%; aspect-ratio: 4 / 3; cursor: pointer; background: none; }
+.scene span { display: block; padding-top: 5px; font-size: 14px; line-height: 1.3; }
+.scene input, .choice input, .swatch input, .button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.scene :checked ~ canvas { outline: 3px solid var(--ink); outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--paper); }
+.scene :checked ~ span { font-weight: 700; }
+.choice span, .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.choice span:hover { border-color: var(--soft); }
+.choice :checked + span { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.swatch i { display: block; width: 44px; height: 44px; border: 1px solid rgb(28 36 41 / 0.3); background: var(--swatch); cursor: pointer; }
+.swatch.custom { --swatch: var(--own, #6a5acd); }
+.swatch :checked + i { outline: 3px solid var(--ink); outline-offset: 2px; }
+#colour { width: 44px; height: 44px; padding: 2px; border: 2px solid var(--line); border-radius: 4px; background: none; cursor: pointer; }
+.scene :focus-visible ~ canvas, .choice :focus-visible + span, .swatch :focus-visible + i, .button:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.images { display: grid; justify-items: start; gap: 10px; }
+.images p { color: var(--soft); }
+#thumbs { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; }
+#thumbs:empty { display: none; }
+#thumbs li { display: grid; }
+#thumbs button { min-height: 44px; border: 1px solid var(--line); background: #fbf9f4; color: inherit; font: inherit; cursor: pointer; }
+#thumbs .pick { padding: 4px; }
+#thumbs li:first-child .pick { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+#thumbs img { display: block; width: 76px; height: 76px; object-fit: contain; }
+#thumbs .remove { border-top: 0; font-size: 14px; }
+#thumbs button:hover { background: #ebe6da; }
+.lamp label { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 12px; width: 100%; min-height: 44px; }
+.lamp input { width: 100%; min-width: 0; height: 32px; }
+.download { position: sticky; bottom: 0; display: grid; gap: 10px; margin: 0 -8px -40px; padding: 16px 8px 24px; border-top: 1px solid var(--line); background: var(--paper); }
+.download label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; }
+select { display: block; width: 100%; min-height: 48px; padding: 0 12px; border: 2px solid var(--line); border-radius: 4px; background: #fbf9f4; color: inherit; font: 400 16px/1 Archivo, sans-serif; }
+.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.button { min-height: 48px; border-color: var(--ink); background: var(--ink); color: var(--paper); font: 650 16px/1.1 Archivo, sans-serif; }
+.button:hover { background: #33424a; }
+.button:disabled { opacity: 0.6; cursor: progress; }
+.button.quiet { background: transparent; color: var(--ink); }
+.button.quiet:hover { background: rgb(28 36 41 / 0.08); }
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  /* The picture stays in view while the settings scroll under it. */
+  .stage { z-index: 1; height: auto; gap: 6px; padding: 10px 16px 4px; border-bottom: 1px solid var(--line); background: var(--paper); }
+  .stage canvas { max-height: 38dvh; }
+  form { border-left: 0; }
+  .download { position: static; margin-inline: 0; padding-inline: 0; }
+  html { scroll-padding-block: calc(38dvh + 60px) 16px; }
+}
