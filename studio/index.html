@@ -22,6 +22,7 @@ try {
 <header>
   <h1>Mockup Maker</h1>
   <nav aria-label="Page">
+    <button type="button" class="button quiet" popovertarget="about">About</button>
     <button type="button" class="button quiet" popovertarget="theme">Theme</button>
     <button id="toggle" type="button" class="button quiet" aria-expanded="true" aria-controls="panel">Hide settings</button>
   </nav>
@@ -40,6 +41,14 @@ try {
     <div class="picker" role="group" aria-label="Own accent colour"></div>
   </fieldset>
   <button id="theme-reset" class="button quiet" type="button">Reset theme</button>
+</div>
+
+<div id="about" popover role="dialog" aria-labelledby="about-title">
+  <h2 id="about-title">Made in Blender</h2>
+  <p>Every scene is a 3D model, lit and rendered in Blender like a real photo. More scenes are coming.</p>
+  <p>Want your own product or scene? You can ask for a custom Blender image, for a fee.</p>
+  <a class="button" href="https://robert-showcase.vercel.app/#contact">Ask for a custom image</a>
+  <button type="button" class="button quiet" popovertarget="about" popovertargetaction="hide">Close</button>
 </div>
 
 <main>

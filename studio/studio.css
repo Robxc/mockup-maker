@@ -214,7 +214,7 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
 .size { display: grid; grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; font-weight: 700; }
 select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); font-weight: 400; text-overflow: ellipsis; }
 
-#theme {
+#theme, #about {
   inset: 60px 12px auto auto;
   width: min(360px, calc(100vw - 24px));
   max-height: calc(100dvh - 72px);
@@ -228,9 +228,12 @@ select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(-
   box-shadow: 0 16px 48px rgb(0 0 0 / 0.35);
   scrollbar-width: thin;
 }
-#theme:popover-open { display: grid; gap: 18px; }
+#theme:popover-open, #about:popover-open { display: grid; gap: 18px; }
 #accents { display: flex; flex-wrap: wrap; gap: 8px; }
-#theme > .button { justify-self: start; }
+#about { max-width: min(400px, calc(100vw - 24px)); line-height: 1.5; }
+#about h2 { margin: 0; font-size: 20px; font-weight: 850; font-stretch: 118%; }
+#about a { display: inline-flex; align-items: center; text-decoration: none; }
+#theme > .button, #about > .button { justify-self: start; }
 
 /* Touch screens have nothing to drop from. */
 @media (hover: none) {
@@ -255,7 +258,7 @@ select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(-
 /* Short windows, such as a phone on its side: the download button scrolls with the settings. */
 @media (max-height: 560px) {
   header { min-height: 48px; padding-block: 2px; }
-  #theme { top: 50px; max-height: calc(100dvh - 58px); }
+  #theme, #about { top: 50px; max-height: calc(100dvh - 58px); }
   form { overflow-y: auto; }
   .settings { flex: none; overflow: visible; }
   #status { margin: 2px 0; }
@@ -275,7 +278,7 @@ select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(-
 }
 @media (max-width: 560px) {
   header { min-height: 52px; padding: 4px 12px 4px 16px; }
-  #theme { top: 56px; }
+  #theme, #about { top: 56px; }
   #toggle { display: none; }
   .strip .tile { flex: none; width: 52px; }
   .strip .tile span { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }

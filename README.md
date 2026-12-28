@@ -44,6 +44,10 @@ Drag the divider to resize the picture and the settings, or focus it and use the
 - **Wall colour:** on the laptop, framed posters, business cards and shop sign.
 - **Download sizes:** landscape 2400 × 1600, square 2000 × 2000, portrait 1600 × 2000 and story 1080 × 1920.
 
+## More scenes and custom images
+
+Every scene is modelled, lit and rendered in Blender, and more are coming. Want your own product or scene? You can [ask for a custom Blender image](https://robert-showcase.vercel.app/#contact), for a fee.
+
 ## How the photos work
 
 The scenes were modelled and lit in Blender. Each one was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
