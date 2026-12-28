@@ -30,6 +30,14 @@ These sizes match each scene and give the sharpest result.
 
 Other shapes work too. **Fill the space** crops the edges, and **Show all of it** leaves white around the image.
 
+### Theme
+
+The **Theme** menu switches between dark, light and matching your device, and sets the accent colour. Any colour works: the page picks readable text for it and adjusts outlines so they can be seen.
+
+### Panels
+
+Drag the divider to resize the picture and the settings, or focus it and use the arrow keys. Double-click it to reset. Sections fold, and your layout is remembered on your device.
+
 ### Choices
 
 - **Colour grades:** Golden hour, Clean studio, Faded film, Moody, and Black and white.
@@ -53,13 +61,16 @@ The page shows a light preview of each scene and only fetches the full-size rend
 | [`studio/scenes.js`](studio/scenes.js) | The list of scenes, their image sizes, and loading |
 | [`studio/looks.js`](studio/looks.js) | The colour grades |
 | [`studio/photo.js`](studio/photo.js) | Puts the artwork into the photo and grades it |
+| [`studio/theme.js`](studio/theme.js) | Dark and light looks, and the accent colour |
+| [`studio/colour.js`](studio/colour.js) | The colour picker |
+| [`studio/panels.js`](studio/panels.js) | Resizable and foldable panels |
 | [`studio/mesh.js`](studio/mesh.js) | Follows curved and creased surfaces |
 
-## Poster Wall
+## Mockup Gallery
 
 A web component that hangs your images as framed posters under a moving lamp. No libraries, no build step.
 
-**[See the Poster Wall](https://robxc.github.io/mockup-maker/wall.html)**
+**[See the Mockup Gallery](https://robxc.github.io/mockup-maker/gallery.html)**
 
 ![Seven framed posters on a dark wall, lit by a lamp](demo/preview.webp)
 
@@ -68,21 +79,21 @@ A web component that hangs your images as framed posters under a moving lamp. No
 Copy the two files in `src/` into your project, then put images inside the tag:
 
 ```html
-<script type="module" src="poster-wall.js"></script>
+<script type="module" src="mockup-gallery.js"></script>
 
-<poster-wall wall="ink" frame="oak">
+<mockup-gallery wall="ink" frame="oak">
   <h2 slot="title">Recent posters</h2>
   <img src="lake.webp" width="800" height="1200" alt="Lake at sunset">
   <img src="rain.webp" width="1500" height="1000" alt="Umbrella in the rain">
-</poster-wall>
+</mockup-gallery>
 ```
 
 Set `width` and `height` on each image so the wall is the right shape before the images load.
 
 | Option | Where | Values |
 | --- | --- | --- |
-| `wall` | `<poster-wall>` | `plaster` (default), `ink`, `clay` |
-| `frame` | `<poster-wall>` | `black` (default), `oak`, `white` |
+| `wall` | `<mockup-gallery>` | `plaster` (default), `ink`, `clay` |
+| `frame` | `<mockup-gallery>` | `black` (default), `oak`, `white` |
 | `data-weight` | `<img>` | How much area it gets. `2` is twice the area of the others |
 | `data-full` | `<img>` | A larger image to show when the poster is opened |
 | `slot="title"` | any element | A heading painted on the wall |

@@ -7,64 +7,104 @@
 <title>Mockup Maker</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../demo/fonts/archivo.woff2">
+<script>
+// Puts the saved theme on before the page is drawn, so it does not flash. See theme.js.
+try {
+  const { mode, css } = JSON.parse(localStorage.getItem("mockup-maker-theme"));
+  document.documentElement.dataset.mode = mode;
+  document.documentElement.style.cssText = css;
+} catch {}
+</script>
 <link rel="stylesheet" href="studio.css">
 <script type="module" src="studio.js"></script>
 </head>
 <body>
 <header>
   <h1>Mockup Maker</h1>
-  <a href="../wall.html">See the Poster Wall</a>
+  <nav aria-label="Page">
+    <button type="button" class="button quiet" popovertarget="theme">Theme</button>
+    <button id="toggle" type="button" class="button quiet" aria-expanded="true" aria-controls="panel">Hide settings</button>
+  </nav>
 </header>
+
+<div id="theme" popover role="dialog" aria-label="Theme">
+  <fieldset class="segments" aria-label="Look">
+    <label><input type="radio" name="mode" value="dark"><span>Dark</span></label>
+    <label><input type="radio" name="mode" value="light"><span>Light</span></label>
+    <label><input type="radio" name="mode" value="match"><span>Match device</span></label>
+  </fieldset>
+  <fieldset class="swatches">
+    <legend>Accent colour</legend>
+    <div id="accents"></div>
+    <label class="choice"><input type="radio" name="accent" value="custom"><span><i class="dot"></i>Own colour</span></label>
+    <div class="picker" role="group" aria-label="Own accent colour"></div>
+  </fieldset>
+  <button id="theme-reset" class="button quiet" type="button">Reset theme</button>
+</div>
+
 <main>
   <section class="stage" aria-label="Preview">
     <canvas id="preview" role="img" aria-label="Mockup preview"></canvas>
     <p id="status" role="status">Your images never leave this device.</p>
-  </section>
-
-  <form id="panel">
-    <fieldset class="scenes">
-      <legend>Mockup</legend>
+    <fieldset class="strip" aria-label="Scene">
       <div id="scenes"></div>
     </fieldset>
+  </section>
 
-    <section class="images" aria-labelledby="images-title">
-      <h2 id="images-title">Your images</h2>
-      <p id="hint"></p>
-      <dl id="sizes"></dl>
-      <p id="shape"></p>
-      <ul id="thumbs"></ul>
-      <label class="button quiet"><input id="files" type="file" accept="image/*" multiple>Add images</label>
-    </section>
+  <div id="divider" role="separator" tabindex="0" aria-controls="panel" aria-label="Resize the panels" title="Drag to resize. Double-click to reset."></div>
 
-    <fieldset id="fit-group">
-      <legend>Image</legend>
-      <label class="choice"><input type="radio" name="fit" value="fill"><span>Fill the space</span></label>
-      <label class="choice"><input type="radio" name="fit" value="all"><span>Show all of it</span></label>
-    </fieldset>
+  <form id="panel" aria-label="Settings">
+    <div class="settings">
+      <details id="image-group" open>
+        <summary>Your images</summary>
+        <div class="images">
+          <label class="drop"><input id="files" type="file" accept="image/*" multiple><span>Add images</span><small>or drop them anywhere</small></label>
+          <ul id="thumbs"></ul>
+          <p id="hint"></p>
+          <dl id="sizes"></dl>
+          <p id="shape"></p>
+        </div>
+      </details>
 
-    <fieldset class="looks">
-      <legend>Colour grade</legend>
-      <div id="looks"></div>
-    </fieldset>
+      <details id="fit-group" open>
+        <summary>Image fit</summary>
+        <fieldset class="segments" aria-label="Image fit">
+          <label><input type="radio" name="fit" value="fill"><span>Fill the space</span></label>
+          <label><input type="radio" name="fit" value="all"><span>Show all of it</span></label>
+        </fieldset>
+      </details>
 
-    <fieldset class="walls" id="wall-group">
-      <legend>Wall colour</legend>
-      <label class="choice"><input type="radio" name="wall" value="" checked><span>As shot</span></label>
-      <label class="swatch" style="--swatch:#8fa3ad"><input type="radio" name="wall" value="#8fa3ad" aria-label="Blue grey"><i></i></label>
-      <label class="swatch" style="--swatch:#c98a6b"><input type="radio" name="wall" value="#c98a6b" aria-label="Clay"><i></i></label>
-      <label class="swatch" style="--swatch:#8c9f86"><input type="radio" name="wall" value="#8c9f86" aria-label="Sage"><i></i></label>
-      <label class="swatch custom"><input type="radio" name="wall" value="custom" aria-label="Own colour"><i></i></label>
-      <input id="colour" type="color" value="#a99bd6" aria-label="Pick your own colour">
-    </fieldset>
+      <details id="look-group" open>
+        <summary>Colour grade</summary>
+        <fieldset aria-label="Colour grade">
+          <div id="looks"></div>
+        </fieldset>
+      </details>
 
-    <fieldset class="light">
-      <legend>Light</legend>
-      <label>Brightness <input id="brightness" type="range" min="-100" max="100" value="0"></label>
-      <label>Warmth <input id="warmth" type="range" min="-100" max="100" value="0"></label>
-    </fieldset>
+      <details id="light-group" open>
+        <summary>Light</summary>
+        <fieldset class="light" aria-label="Light">
+          <label>Brightness <input id="brightness" type="range" min="-100" max="100" value="0"><output for="brightness">0</output></label>
+          <label>Warmth <input id="warmth" type="range" min="-100" max="100" value="0"><output for="warmth">0</output></label>
+          <button id="light-reset" class="button quiet" type="button" disabled>Reset light</button>
+        </fieldset>
+      </details>
+
+      <details id="wall-group" open>
+        <summary>Wall colour</summary>
+        <fieldset class="swatches" aria-label="Wall colour">
+          <label class="choice"><input type="radio" name="wall" value="" checked><span>As shot</span></label>
+          <label class="swatch" style="--swatch:#8fa3ad"><input type="radio" name="wall" value="#8fa3ad" aria-label="Blue grey"><i></i></label>
+          <label class="swatch" style="--swatch:#c98a6b"><input type="radio" name="wall" value="#c98a6b" aria-label="Clay"><i></i></label>
+          <label class="swatch" style="--swatch:#8c9f86"><input type="radio" name="wall" value="#8c9f86" aria-label="Sage"><i></i></label>
+          <label class="choice"><input type="radio" name="wall" value="custom"><span><i class="dot"></i>Own colour</span></label>
+          <div id="picker" class="picker" role="group" aria-label="Own wall colour"></div>
+        </fieldset>
+      </details>
+    </div>
 
     <div class="download">
-      <label><span>Size</span>
+      <label class="size"><span>Size</span>
         <select id="size">
           <option value="2400x1600">Landscape, 2400 × 1600</option>
           <option value="2000x2000">Square, 2000 × 2000</option>
@@ -72,10 +112,11 @@
           <option value="1080x1920">Story, 1080 × 1920</option>
         </select>
       </label>
-      <div class="buttons">
-        <button class="button" type="button" data-format="png">Download PNG</button>
-        <button class="button" type="button" data-format="jpg">Download JPG</button>
-      </div>
+      <fieldset class="segments" aria-label="File type">
+        <label><input type="radio" name="format" value="png" checked><span>PNG</span></label>
+        <label><input type="radio" name="format" value="jpg"><span>JPG</span></label>
+      </fieldset>
+      <button id="download" class="button" type="button">Download</button>
     </div>
   </form>
 </main>

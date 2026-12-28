@@ -1,5 +1,8 @@
+import { createPicker } from "./colour.js";
 import { looks } from "./looks.js";
 import { createPhotographer } from "./photo.js";
+import { createPanels } from "./panels.js";
+import { createTheme } from "./theme.js";
 import { openImage, openOnce, openScene, scenes } from "./scenes.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -8,6 +11,8 @@ const preview = $("#preview");
 const stage = $(".stage");
 const status = $("#status");
 const files = $("#files");
+createTheme();
+const picker = createPicker($("#picker"), "#a99bd6");
 const most = 12;
 let photographer = null;
 let own = [];
@@ -19,7 +24,7 @@ function settings() {
   return {
     fit: panel.elements.fit.value,
     paper: "#ffffff",
-    wall: wall === "custom" ? $("#colour").value : wall || null,
+    wall: wall === "custom" ? picker.hex : wall || null,
     look: panel.elements.look.value,
     brightness: $("#brightness").value / 100,
     warmth: $("#warmth").value / 100,
@@ -38,6 +43,12 @@ async function photograph(width, height, small = false) {
   return photographer.take(view, { width, height, images: samples ?? own, ...settings() });
 }
 
+// The light renders are sharp up to about 1400 px on the page. Bigger previews use the full ones.
+function detail(width, height) {
+  const shown = Math.max(width, height) * Math.min(preview.clientWidth / width, preview.clientHeight / height);
+  return shown > 1400 ? { small: false, longest: 2400 } : { small: true, longest: 1200 };
+}
+
 let waiting = 0;
 let latest = 0;
 function refresh() {
@@ -46,16 +57,19 @@ function refresh() {
     waiting = 0;
     const turn = ++latest;
     const [width, height] = size();
-    const scale = Math.min(1, 1200 / Math.max(width, height));
+    const { small, longest } = detail(width, height);
+    const scale = Math.min(1, longest / Math.max(width, height));
     const slow = setTimeout(() => stage.setAttribute("aria-busy", "true"), 150);
     try {
-      const picture = await photograph(Math.round(width * scale), Math.round(height * scale), true);
+      const picture = await photograph(Math.round(width * scale), Math.round(height * scale), small);
       // Someone who has already picked another scene should not see this one flash by.
       if (turn !== latest) return;
       preview.width = picture.width;
       preview.height = picture.height;
       preview.getContext("2d").drawImage(picture, 0, 0);
       preview.setAttribute("aria-label", `${scenes[scene()].label} mockup preview`);
+      clearTimeout(grading);
+      grading = setTimeout(showGrades, 120, turn);
     } catch {
       if (turn === latest) status.textContent = "This scene could not be loaded. Check your connection and choose it again.";
     } finally {
@@ -185,8 +199,26 @@ async function add(list) {
   update();
 }
 
-async function download(button) {
-  const format = button.dataset.format;
+// Shows every colour grade on the picture itself.
+let grading = 0;
+async function showGrades(turn) {
+  const [width, height] = size();
+  const id = scene();
+  const [view, samples] = await Promise.all([
+    openScene(id, width > height ? "wide" : "tall", true),
+    own.length ? null : Promise.all(scenes[id].samples.map(openOnce)),
+  ]);
+  if (turn !== latest) return;
+  for (const canvas of document.querySelectorAll("#looks canvas")) {
+    const options = { ...settings(), look: canvas.dataset.look, images: samples ?? own };
+    const picture = photographer.take(view, { ...options, width: canvas.width, height: canvas.height });
+    canvas.getContext("2d").drawImage(picture, 0, 0);
+  }
+}
+
+async function download() {
+  const button = $("#download");
+  const format = panel.elements.format.value;
   button.disabled = true;
   status.textContent = "Making your full-size picture…";
   try {
@@ -209,18 +241,37 @@ async function download(button) {
   }
 }
 
-function addChoices(place, name, choices, style, picture) {
+function addChoices(place, name, choices, picture) {
   place.append(
     ...Object.entries(choices).map(([key, { label }]) => {
       const choice = document.createElement("label");
-      choice.className = style;
-      choice.innerHTML = `<input type="radio" name="${name}" value="${key}">${picture ? `<img src="scenes/${key}/thumb.webp" width="240" height="240" alt="">` : ""}<span>${label}</span>`;
+      choice.className = "tile";
+      choice.innerHTML = `<input type="radio" form="panel" name="${name}" value="${key}">${picture(key)}<span>${label}</span>`;
       return choice;
     }),
   );
 }
-addChoices($("#scenes"), "scene", scenes, "scene", true);
-addChoices($("#looks"), "look", looks, "choice", false);
+addChoices($("#scenes"), "scene", scenes, (key) => `<img src="scenes/${key}/thumb.webp" width="240" height="240" alt="">`);
+addChoices($("#looks"), "look", looks, (key) => `<canvas data-look="${key}" width="144" height="108" aria-hidden="true"></canvas>`);
+
+const dials = [$("#brightness"), $("#warmth")];
+function showLight() {
+  for (const dial of dials) {
+    const value = Number(dial.value);
+    dial.nextElementSibling.textContent = value > 0 ? `+${value}` : `${value}`.replace("-", "−");
+    // The filled part of the track runs from the middle to the handle.
+    const at = 50 + value / 2;
+    dial.style.setProperty("--from", `${Math.min(50, at)}%`);
+    dial.style.setProperty("--to", `${Math.max(50, at)}%`);
+  }
+  $("#light-reset").disabled = dials.every((dial) => dial.value === "0");
+}
+$("#light-reset").addEventListener("click", () => {
+  for (const dial of dials) dial.value = 0;
+  showLight();
+  dials[0].focus();
+  refresh();
+});
 
 function chooseScene() {
   panel.elements.fit.value = scenes[scene()].fit;
@@ -230,17 +281,18 @@ function chooseScene() {
 panel.elements.scene.value = "laptop";
 panel.elements.look.value = "golden";
 chooseScene();
+showLight();
 panel.addEventListener("submit", (event) => event.preventDefault());
-panel.addEventListener("input", (event) => {
-  if (event.target === files) return;
+// The scenes sit outside the form, so listen on the whole page and pick out its controls.
+document.addEventListener("input", (event) => {
+  const { form, name } = event.target;
+  if (form !== panel && !panel.contains(event.target)) return;
+  if (event.target === files || name === "format") return;
+  if (dials.includes(event.target)) showLight();
   if (event.target.name === "scene") chooseScene();
   if (["scene", "fit"].includes(event.target.name)) {
     showSizes();
     showThumbs();
-  }
-  if (event.target.id === "colour") {
-    panel.elements.wall.value = "custom";
-    document.documentElement.style.setProperty("--own", event.target.value);
   }
   refresh();
 });
@@ -248,8 +300,7 @@ files.addEventListener("change", async () => {
   await add(files.files);
   files.value = "";
 });
-for (const button of document.querySelectorAll("[data-format]"))
-  button.addEventListener("click", () => void download(button));
+$("#download").addEventListener("click", () => void download());
 
 const carriesFiles = (event) => event.dataTransfer?.types.includes("Files");
 addEventListener("dragover", (event) => {
@@ -271,6 +322,13 @@ try {
   photographer = createPhotographer();
 } catch {
   status.textContent = "This browser cannot draw the scenes. Try a current version of Chrome, Edge, Firefox or Safari.";
-  for (const button of document.querySelectorAll("[data-format]")) button.disabled = true;
+  $("#download").disabled = true;
 }
+
+let sharp = false;
+createPanels(() => {
+  const needsMore = !detail(...size()).small;
+  if (needsMore && !sharp) refresh();
+  sharp = needsMore;
+});
 refresh();

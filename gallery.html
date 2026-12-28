@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A web component that hangs your images as framed posters under a moving lamp. No libraries, no build step.">
-<title>Poster Wall</title>
+<title>Mockup Gallery</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232b3a42'/%3E%3Cpath d='M9 5h14v22H9z' fill='%23faf8f3' stroke='%23d0a067' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="demo/fonts/archivo.woff2">
 <link rel="stylesheet" href="demo/demo.css">
-<script type="module" src="src/poster-wall.js"></script>
+<script type="module" src="src/mockup-gallery.js"></script>
 <script type="module" src="demo/demo.js"></script>
 </head>
 <body>
 <main>
-  <poster-wall wall="ink" frame="oak">
-    <h1 slot="title">Poster Wall</h1>
+  <mockup-gallery wall="ink" frame="oak">
+    <h1 slot="title">Mockup Gallery</h1>
     <img src="demo/posters/lake.webp" width="800" height="1200" alt="Lake: a sailing boat in front of a red setting sun">
     <img src="demo/posters/rain.webp" width="1500" height="1000" alt="Rain: a yellow umbrella in heavy blue rain">
     <img src="demo/posters/moth.webp" width="900" height="1200" alt="Moth: a moth in the light of a hanging lamp">
@@ -22,7 +22,7 @@
     <img src="demo/posters/mango.webp" width="800" height="1200" alt="Mango: a ripe mango on deep green">
     <img src="demo/posters/night-bus.webp" width="1500" height="1000" alt="Night bus: a pink bus with one passenger, under a crescent moon">
     <img src="demo/posters/summit.webp" width="800" height="1200" alt="Summit: a pale moon over red mountain ridges">
-  </poster-wall>
+  </mockup-gallery>
 
   <section class="try" aria-labelledby="try-title">
     <div class="intro">

@@ -4,7 +4,7 @@
   "private": true,
   "description": "A web component that hangs your images as framed posters under a moving lamp.",
   "type": "module",
-  "exports": "./src/poster-wall.js",
+  "exports": "./src/mockup-gallery.js",
   "scripts": {
     "start": "node serve.js",
     "test": "node --test"

@@ -1,4 +1,4 @@
-const wall = document.querySelector("poster-wall");
+const wall = document.querySelector("mockup-gallery");
 const settings = document.querySelector(".settings");
 const files = document.querySelector("#files");
 const reset = document.querySelector("#reset");
@@ -13,13 +13,13 @@ let addresses = [];
 
 function showCode() {
   code.textContent = [
-    '<script type="module" src="poster-wall.js"></script>',
+    '<script type="module" src="mockup-gallery.js"></script>',
     "",
-    `<poster-wall wall="${settings.wall.value}" frame="${settings.frame.value}">`,
+    `<mockup-gallery wall="${settings.wall.value}" frame="${settings.frame.value}">`,
     ...posters()
       .slice(0, 3)
       .map((_, index) => `  <img src="poster-${index + 1}.jpg" alt="Describe the poster">`),
-    "</poster-wall>",
+    "</mockup-gallery>",
   ].join("\n");
 }
 

@@ -26,4 +26,4 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(404).end("Not found");
   }
-}).listen(port, "127.0.0.1", () => console.log(`Poster Wall is on http://localhost:${port}`));
+}).listen(port, "127.0.0.1", () => console.log(`Mockup Maker is on http://localhost:${port}`));

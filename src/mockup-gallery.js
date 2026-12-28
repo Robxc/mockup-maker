@@ -151,14 +151,14 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = (min, value, max) => Math.min(max, Math.max(min, value));
 
 /**
- * <poster-wall> hangs the images inside it as framed posters under a lamp that
+ * <mockup-gallery> hangs the images inside it as framed posters under a lamp that
  * follows the pointer.
  *
  * Attributes: wall="plaster | ink | clay", frame="black | oak | white".
  * Add data-weight="2" to an image to give it twice the area.
  * Fires "poster-open" with { index, image } when a poster is opened.
  */
-export class PosterWall extends HTMLElement {
+export class MockupGallery extends HTMLElement {
   #list;
   #dialog;
   #pool;
@@ -381,4 +381,4 @@ export class PosterWall extends HTMLElement {
   }
 }
 
-if (!customElements.get("poster-wall")) customElements.define("poster-wall", PosterWall);
+if (!customElements.get("mockup-gallery")) customElements.define("mockup-gallery", MockupGallery);
