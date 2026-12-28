@@ -36,11 +36,13 @@ Call `wall.show(2)` to open the third poster. The wall fires `poster-open` with 
 
 ## Mockup Maker
 
-![Phones, a laptop, business cards, a book, a sign and posters made with the Mockup Maker](studio/preview.webp)
+![A laptop, phone, framed posters, street poster, book, business cards, mug and shop sign made with the Mockup Maker](studio/preview.webp)
 
-The [`studio/`](studio) folder is a free tool built on the same layout and light. Add your images, choose posters, phones, a laptop, business cards, a book or a logo sign, move the lamp, and download a PNG or JPG. With the background turned off, the PNG is transparent.
+The [`studio/`](studio) folder is a free tool. Add your images, choose a scene and a colour grade, set the light, and download a PNG or JPG.
 
-Everything is drawn in the browser on a canvas, so your images are never uploaded. The preview and the download use the same drawing code at different sizes, so what you see is what you get.
+The scenes were modelled and lit in Blender. Each one was rendered twice, with a white surface where the artwork goes and with a black one. Light adds up, so `black + artwork × (white − black)` is the picture that render would have given with your artwork in it, including its real shadows, folds and reflections. A WebGL shader does that sum in the browser, then adds the glow, contrast, colour grade and grain. Your images are never uploaded.
+
+Surface scans and room light come from [Poly Haven](https://polyhaven.com) (CC0).
 
 ## How it works
 

@@ -1,0 +1,312 @@
+import { looks } from "./looks.js";
+import { buildMesh, centreCrop } from "./mesh.js";
+
+// Each scene was photographed twice in Blender: once with a white surface where the
+// artwork goes and once with a black one. Light adds up, so for any artwork
+//
+//   picture = black + artwork × (white − black)
+//
+// is the picture that render would have given, with its real shadows, gloss and grain.
+
+const placeVertex = `#version 300 es
+layout(location = 0) in vec4 point;
+out vec2 uv;
+void main() {
+  uv = point.zw;
+  gl_Position = vec4(point.xy * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const placeFragment = `#version 300 es
+precision highp float;
+uniform sampler2D artwork;
+in vec2 uv;
+out vec4 colour;
+void main() { colour = vec4(texture(artwork, uv).rgb, 1.0); }`;
+
+const photoVertex = `#version 300 es
+uniform vec4 crop;
+out vec2 uv;
+void main() {
+  vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0;
+  uv = crop.xy + corner * crop.zw;
+  gl_Position = vec4(corner.x * 2.0 - 1.0, 1.0 - corner.y * 2.0, 0.0, 1.0);
+}`;
+
+const photoFragment = `#version 300 es
+precision highp float;
+uniform sampler2D white, black, masks, wall, placed0, placed1, placed2;
+uniform vec3 average, tint;
+uniform float wallOn;
+in vec2 uv;
+out vec4 colour;
+
+void main() {
+  vec3 mask = texture(masks, uv).rgb;
+  float covered = mask.r + mask.g + mask.b;
+  vec3 art = texture(placed0, uv).rgb * mask.r + texture(placed1, uv).rgb * mask.g + texture(placed2, uv).rgb * mask.b;
+  // Away from the artwork, the difference between the renders is light bouncing off it.
+  art = covered > 0.02 ? art / covered : average;
+  vec3 dark = texture(black, uv).rgb;
+  vec3 lit = dark + art * max(texture(white, uv).rgb - dark, 0.0);
+  lit *= mix(vec3(1.0), tint, texture(wall, uv).r * wallOn);
+  colour = vec4(lit, 1.0);
+}`;
+
+const gradeVertex = `#version 300 es
+out vec2 uv;
+void main() {
+  vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0;
+  uv = corner;
+  gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+// The darkroom: glow, contrast, colour balance, edge falloff and grain.
+const gradeFragment = `#version 300 es
+precision highp float;
+uniform sampler2D light;
+uniform vec3 shadows, lights;
+uniform vec2 size;
+uniform float gain, contrast, saturation, glow, grain, edge, lift, warmth;
+in vec2 uv;
+out vec4 colour;
+
+float noise(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+// Wide blurs come from the small copies of the picture, sampled around a ring to hide their pixels.
+vec3 blur(float level) {
+  vec2 step = exp2(level) / size;
+  vec3 sum = textureLod(light, uv, level).rgb * 2.0;
+  float turn = noise(gl_FragCoord.xy) * 6.2832;
+  for (int i = 0; i < 12; i++) {
+    float a = turn + float(i) * 2.39996;
+    sum += textureLod(light, uv + vec2(cos(a), sin(a)) * step * sqrt(float(i + 1) / 6.0), level).rgb;
+  }
+  return sum / 14.0;
+}
+
+void main() {
+  vec3 lit = texture(light, uv).rgb;
+  float base = log2(max(size.x, size.y) / 2400.0);
+  // Only what is brighter than paper white glows, and red spreads furthest, as in film.
+  vec3 halo = max(blur(base + 4.0) - 0.42, 0.0) * 0.5 + max(blur(base + 6.0) - 0.36, 0.0) * vec3(0.62, 0.46, 0.36);
+  lit += halo * glow;
+  lit *= gain * vec3(1.0 + 0.16 * warmth, 1.0, 1.0 - 0.22 * warmth);
+  vec2 off = (uv - 0.5) * 2.0;
+  lit *= 1.0 - edge * smoothstep(0.35, 1.9, dot(off, off));
+
+  // Contrast in stops around mid grey, so shadows deepen without crushing.
+  float grey = max(dot(lit, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
+  float bent = 0.18 * pow(grey / 0.18, contrast);
+  lit *= mix(grey, bent, smoothstep(0.9, 0.18, grey)) / grey;
+
+  grey = dot(lit, vec3(0.2126, 0.7152, 0.0722));
+  lit *= mix(shadows, lights, smoothstep(0.02, 0.62, grey));
+  lit = max(mix(vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), lit, saturation), 0.0);
+
+  // Highlights roll off softly instead of clipping.
+  vec3 over = max(lit - 0.68, 0.0);
+  lit = min(lit, 0.68) + 0.32 * over / (over + 0.32);
+  lit = lift + lit * (1.0 - lift);
+  vec3 srgb = mix(lit * 12.92, 1.055 * pow(lit, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, lit));
+  vec2 speck = gl_FragCoord.xy * 1700.0 / max(size.x, size.y);
+  float fleck = noise(floor(speck)) + noise(floor(speck * 1.7) + 91.0) - 1.0;
+  float middle = dot(srgb, vec3(0.333));
+  srgb += fleck * grain * (0.35 + 2.6 * middle * (1.0 - middle)) + (noise(gl_FragCoord.xy + 7.0) - 0.5) / 255.0;
+  colour = vec4(srgb, 1.0);
+}`;
+
+function program(gl, vertex, fragment) {
+  const made = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(made, shader);
+  }
+  gl.linkProgram(made);
+  if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(made) || "Shader error");
+  const uniforms = new Proxy({}, { get: (known, name) => (known[name] ??= gl.getUniformLocation(made, name)) });
+  return { made, uniforms };
+}
+
+const linear = (value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+
+/** Draws an artwork onto a sheet with the slot's shape, filling it or shown whole. */
+function sheet(image, ratio, fit, paper) {
+  const long = 2048;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(ratio >= 1 ? long : long * ratio);
+  canvas.height = Math.round(ratio >= 1 ? long / ratio : long);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingQuality = "high";
+  const iw = image.naturalWidth || image.width || 1000;
+  const ih = image.naturalHeight || image.height || 1000;
+  const pad = fit === "all" ? 0.86 : 1;
+  const scale = Math[fit === "all" ? "min" : "max"](canvas.width / iw, canvas.height / ih) * pad;
+  // Taller pages keep their top, where a website's header is.
+  const top = fit === "fill" && ih / iw > canvas.height / canvas.width && ratio > 1.3;
+  ctx.drawImage(image, (canvas.width - iw * scale) / 2, top ? 0 : (canvas.height - ih * scale) / 2, iw * scale, ih * scale);
+  const dot = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  dot.drawImage(canvas, 0, 0, 1, 1);
+  const average = [...dot.getImageData(0, 0, 1, 1).data].slice(0, 3).map((value) => linear(value / 255));
+  return { canvas, average };
+}
+
+export function createPhotographer() {
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, preserveDrawingBuffer: true });
+  if (!gl) throw new Error("WebGL 2 is not available");
+  const place = program(gl, placeVertex, placeFragment);
+  const photo = program(gl, photoVertex, photoFragment);
+  const grade = program(gl, gradeVertex, gradeFragment);
+  const empty = gl.createVertexArray();
+  const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
+  // Values above white need a deeper picture. Without one, the glow is lost but nothing else.
+  const deep = Boolean(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
+  const negative = { frame: gl.createFramebuffer(), picture: null, width: 0, height: 0 };
+  let kept = null;
+
+  function exposeTo(width, height) {
+    if (negative.width === width && negative.height === height) return;
+    gl.deleteTexture(negative.picture);
+    negative.picture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, negative.picture);
+    const levels = Math.floor(Math.log2(Math.max(width, height))) + 1;
+    gl.texStorage2D(gl.TEXTURE_2D, levels, deep ? gl.RGBA16F : gl.SRGB8_ALPHA8, width, height);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, negative.frame);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, negative.picture, 0);
+    Object.assign(negative, { width, height });
+  }
+
+  function texture(source, format, mips = true) {
+    const made = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, made);
+    gl.texImage2D(gl.TEXTURE_2D, 0, format, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    if (mips) gl.generateMipmap(gl.TEXTURE_2D);
+    return made;
+  }
+
+  function load(view) {
+    if (kept?.view === view) return kept;
+    kept?.textures.forEach((item) => gl.deleteTexture(item));
+    kept?.slots.forEach((slot) => {
+      gl.deleteTexture(slot.placed);
+      gl.deleteFramebuffer(slot.frame);
+      gl.deleteVertexArray(slot.shape);
+      slot.buffers.forEach((buffer) => gl.deleteBuffer(buffer));
+    });
+    const { width, height } = view.meta;
+    const slots = view.meta.slots.map((slot) => {
+      const { vertices, indices } = buildMesh(slot);
+      const shape = gl.createVertexArray();
+      gl.bindVertexArray(shape);
+      const buffers = [gl.createBuffer(), gl.createBuffer()];
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]);
+      gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[1]);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+      const placed = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, placed);
+      gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(width, height))) + 1, gl.SRGB8_ALPHA8, width, height);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const frame = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, placed, 0);
+      return { ratio: slot.ratio, shape, buffers, count: indices.length, placed, frame, key: null, average: [1, 1, 1] };
+    });
+    const colours = [view.white, view.black].map((image) => texture(image, gl.SRGB8_ALPHA8));
+    const plain = [view.masks, view.wall ?? new ImageData(1, 1)].map((image) => texture(image, gl.RGBA8));
+    kept = { view, slots, textures: [...colours, ...plain] };
+    return kept;
+  }
+
+  function placeArtwork(slot, image, fit, paper, { width, height }) {
+    if (slot.key?.image === image && slot.key.fit === fit && slot.key.paper === paper) return;
+    const { canvas: drawn, average } = sheet(image, slot.ratio, fit, paper);
+    const artwork = texture(drawn, gl.SRGB8_ALPHA8);
+    if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    gl.useProgram(place.made);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, slot.frame);
+    gl.viewport(0, 0, width, height);
+    gl.clearColor(...average, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bindVertexArray(slot.shape);
+    gl.drawElements(gl.TRIANGLES, slot.count, gl.UNSIGNED_INT, 0);
+    gl.deleteTexture(artwork);
+    gl.bindTexture(gl.TEXTURE_2D, slot.placed);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    Object.assign(slot, { key: { image, fit, paper }, average });
+  }
+
+  /**
+   * Takes the picture. The returned canvas is reused, so copy or save it before the next call.
+   *
+   * @param {object} view the loaded renders and `meta` of one scene
+   * @param {{width: number, height: number, images: CanvasImageSource[], fit: "fill" | "all",
+   *   paper: string, wall: string | null, look: string, brightness: number, warmth: number}} options
+   */
+  function take(view, { width, height, images, fit, paper, wall, look, brightness, warmth }) {
+    const { slots, textures } = load(view);
+    gl.activeTexture(gl.TEXTURE0);
+    slots.forEach((slot, index) => placeArtwork(slot, images[index % images.length], fit, paper, view.meta));
+
+    canvas.width = width;
+    canvas.height = height;
+    exposeTo(width, height);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, negative.frame);
+    gl.viewport(0, 0, width, height);
+    gl.useProgram(photo.made);
+    gl.bindVertexArray(empty);
+    const u = photo.uniforms;
+    const placed = [0, 1, 2].map((index) => (slots[index] ?? slots[0]).placed);
+    ["white", "black", "masks", "wall", "placed0", "placed1", "placed2"].forEach((name, unit) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, [...textures, ...placed][unit]);
+      gl.uniform1i(u[name], unit);
+    });
+    const crop = centreCrop(view.meta.width, view.meta.height, width / height);
+    gl.uniform4f(u.crop, crop.x, crop.y, crop.w, crop.h);
+    gl.uniform3f(u.average, ...[0, 1, 2].map((c) => slots.reduce((sum, slot) => sum + slot.average[c], 0) / slots.length));
+    const tint = wall ? [1, 3, 5].map((at) => linear(parseInt(wall.slice(at, at + 2), 16) / 255)) : [1, 1, 1];
+    gl.uniform3f(u.tint, ...tint);
+    gl.uniform1f(u.wallOn, wall && view.wall ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, negative.picture);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.useProgram(grade.made);
+    const { gain, contrast, shadows, lights, colour, glow, grain, edge, lift = 0 } = looks[look];
+    const g = grade.uniforms;
+    gl.uniform1i(g.light, 0);
+    gl.uniform2f(g.size, width, height);
+    gl.uniform3f(g.shadows, ...shadows);
+    gl.uniform3f(g.lights, ...lights);
+    const dials = { gain: gain * 2 ** brightness, contrast, saturation: colour, glow, grain, edge, lift, warmth };
+    for (const [name, value] of Object.entries(dials)) gl.uniform1f(g[name], value);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.activeTexture(gl.TEXTURE0);
+    if (gl.isContextLost()) throw new Error("The graphics card stopped responding");
+    return canvas;
+  }
+
+  return { take, canvas };
+}

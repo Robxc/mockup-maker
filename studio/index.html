@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Put your designs on posters, phones, a laptop, business cards, a book or a sign, and download the picture. Free, and nothing is uploaded.">
+<meta name="description" content="Put your designs on a laptop, phone, framed posters, a street poster, book, business cards, mug or shop sign, and download the picture. Free, and nothing is uploaded.">
 <title>Mockup Maker</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../demo/fonts/archivo.woff2">
@@ -18,7 +18,7 @@
 <main>
   <section class="stage" aria-label="Preview">
     <canvas id="preview" role="img" aria-label="Mockup preview"></canvas>
-    <p id="status" role="status">Drag on the picture to move the lamp. Your images never leave this device.</p>
+    <p id="status" role="status">Your images never leave this device.</p>
   </section>
 
   <form id="panel">
@@ -30,6 +30,8 @@
     <section class="images" aria-labelledby="images-title">
       <h2 id="images-title">Your images</h2>
       <p id="hint"></p>
+      <dl id="sizes"></dl>
+      <p id="shape"></p>
       <ul id="thumbs"></ul>
       <label class="button quiet"><input id="files" type="file" accept="image/*" multiple>Add images</label>
     </section>
@@ -40,28 +42,25 @@
       <label class="choice"><input type="radio" name="fit" value="all"><span>Show all of it</span></label>
     </fieldset>
 
-    <fieldset id="finish-group">
-      <legend>Finish</legend>
-      <label class="choice"><input type="radio" name="finish" value="dark"><span>Dark</span></label>
-      <label class="choice"><input type="radio" name="finish" value="warm" checked><span>Warm</span></label>
-      <label class="choice"><input type="radio" name="finish" value="light"><span>Light</span></label>
+    <fieldset class="looks">
+      <legend>Colour grade</legend>
+      <div id="looks"></div>
     </fieldset>
 
-    <fieldset class="walls">
-      <legend>Background</legend>
-      <label class="swatch" style="--swatch:#2b3a42"><input type="radio" name="wall" value="#2b3a42" checked aria-label="Ink"><i></i></label>
-      <label class="swatch" style="--swatch:#d8d0c2"><input type="radio" name="wall" value="#d8d0c2" aria-label="Plaster"><i></i></label>
-      <label class="swatch" style="--swatch:#b9573a"><input type="radio" name="wall" value="#b9573a" aria-label="Clay"><i></i></label>
-      <label class="swatch" style="--swatch:#3f6b57"><input type="radio" name="wall" value="#3f6b57" aria-label="Green"><i></i></label>
+    <fieldset class="walls" id="wall-group">
+      <legend>Wall colour</legend>
+      <label class="choice"><input type="radio" name="wall" value="" checked><span>As shot</span></label>
+      <label class="swatch" style="--swatch:#8fa3ad"><input type="radio" name="wall" value="#8fa3ad" aria-label="Blue grey"><i></i></label>
+      <label class="swatch" style="--swatch:#c98a6b"><input type="radio" name="wall" value="#c98a6b" aria-label="Clay"><i></i></label>
+      <label class="swatch" style="--swatch:#8c9f86"><input type="radio" name="wall" value="#8c9f86" aria-label="Sage"><i></i></label>
       <label class="swatch custom"><input type="radio" name="wall" value="custom" aria-label="Own colour"><i></i></label>
-      <input id="colour" type="color" value="#6a5acd" aria-label="Pick your own colour">
-      <label class="choice"><input type="radio" name="wall" value="none"><span>None</span></label>
+      <input id="colour" type="color" value="#a99bd6" aria-label="Pick your own colour">
     </fieldset>
 
-    <fieldset class="lamp">
-      <legend>Lamp</legend>
-      <label>Left to right <input id="lamp-x" type="range" min="0" max="100" value="36"></label>
-      <label>Top to bottom <input id="lamp-y" type="range" min="0" max="100" value="22"></label>
+    <fieldset class="light">
+      <legend>Light</legend>
+      <label>Brightness <input id="brightness" type="range" min="-100" max="100" value="0"></label>
+      <label>Warmth <input id="warmth" type="range" min="-100" max="100" value="0"></label>
     </fieldset>
 
     <div class="download">
