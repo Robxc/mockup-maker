@@ -2,6 +2,8 @@
 
 A web component that hangs your images as framed posters under a moving lamp. No libraries, no build step.
 
+**[Try the live demo](https://robxc.github.io/poster-wall/)**
+
 ![Seven framed posters on a dark wall, lit by a lamp](demo/preview.webp)
 
 ## Use it
