@@ -4,11 +4,56 @@
 
 ![A laptop, phone, framed posters, street poster, book, business cards, mug and shop sign made with the Mockup Maker](studio/preview.webp)
 
-A free tool for showing your designs in realistic photos. Add your images, choose a scene and a colour grade, set the light, and download a PNG or JPG.
+A free tool for showing your designs in realistic photos. It runs in the browser, needs no account, and never uploads your images.
 
-The scenes were modelled and lit in Blender. Each one was rendered twice, with a white surface where the artwork goes and with a black one. Light adds up, so `black + artwork × (white − black)` is the picture that render would have given with your artwork in it, including its real shadows, folds and reflections. A WebGL shader does that sum in the browser, then adds the glow, contrast, colour grade and grain. Your images are never uploaded.
+## Make a mockup
 
-Surface scans and room light come from [Poly Haven](https://polyhaven.com) (CC0).
+1. Choose a scene.
+2. Add your images as JPG, PNG, WebP or SVG.
+3. Pick a colour grade, then set the brightness and warmth.
+4. Choose a size and download a PNG or JPG.
+
+### Image sizes
+
+These sizes match each scene and give the sharpest result.
+
+| Scene | Best size |
+| --- | --- |
+| Laptop | 1920 × 1200 px |
+| Phone | 1080 × 2340 px |
+| Framed posters | Left and right 1400 × 2100 px, middle 2100 × 1400 px |
+| Street poster | 1400 × 2100 px |
+| Book cover | 1400 × 2100 px |
+| Business cards | 2100 × 1200 px each |
+| Mug | 2000 × 2000 px |
+| Shop sign | 2000 × 2000 px |
+
+Other shapes work too. **Fill the space** crops the edges, and **Show all of it** leaves white around the image.
+
+### Choices
+
+- **Colour grades:** Golden hour, Clean studio, Faded film, Moody, and Black and white.
+- **Wall colour:** on the laptop, framed posters, business cards and shop sign.
+- **Download sizes:** landscape 2400 × 1600, square 2000 × 2000, portrait 1600 × 2000 and story 1080 × 1920.
+
+## How the photos work
+
+The scenes were modelled and lit in Blender. Each one was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
+
+```
+picture = black + artwork × (white − black)
+```
+
+is the picture that render would have given with your artwork in it, including its real shadows, folds and reflections. A WebGL shader does that sum in the browser, then adds the glow, contrast, colour grade and grain.
+
+The page shows a light preview of each scene and only fetches the full-size renders for a download.
+
+| File | What it does |
+| --- | --- |
+| [`studio/scenes.js`](studio/scenes.js) | The list of scenes, their image sizes, and loading |
+| [`studio/looks.js`](studio/looks.js) | The colour grades |
+| [`studio/photo.js`](studio/photo.js) | Puts the artwork into the photo and grades it |
+| [`studio/mesh.js`](studio/mesh.js) | Follows curved and creased surfaces |
 
 ## Poster Wall
 
@@ -68,5 +113,7 @@ npm test
 ## Credits
 
 Designed and built by [Robert](https://robert-showcase.vercel.app). The sample posters are original and drawn in code in [`demo/posters/source.html`](demo/posters/source.html), and the sample screens in [`studio/samples/source.html`](studio/samples/source.html). The demo uses the [Archivo](https://fonts.google.com/specimen/Archivo) typeface under the [Open Font License](demo/fonts/OFL.txt).
+
+Surface scans and room light come from [Poly Haven](https://polyhaven.com) (CC0).
 
 [MIT licence](LICENSE).
