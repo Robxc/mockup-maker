@@ -23,7 +23,7 @@ It is useful for designers, developers, students, small businesses and anyone el
 
 **Example:** you designed a logo for a café. Instead of sending only the logo, send it on a mug, a business card and a shop sign. The owner can see their café, not just a drawing.
 
-Want to present a whole website or app, with its description and links? Use the [Project Previewer](https://robxc.github.io/project-previewer/).
+Want to present a whole website or app, with its description and links? Use [Live Cover](https://robxc.github.io/live-cover/).
 
 ## Make a mockup
 
