@@ -2,7 +2,7 @@
 
 **[Open the Mockup Maker](https://robxc.github.io/mockup-maker/)**
 
-![A laptop, phone, framed posters, street poster, book, business cards, mug and shop sign made with the Mockup Maker](studio/preview.webp)
+![Mockups on laptops, phones, a tablet, vintage screens, a billboard, a banner, posters, a book, cards, a mug and a shop sign](studio/preview.webp)
 
 A free tool for showing your designs in realistic photos. It runs in the browser, needs no account, and never uploads your images.
 
@@ -38,8 +38,15 @@ These sizes match each scene and give the sharpest result.
 
 | Scene | Best size |
 | --- | --- |
-| Laptop | 1920 × 1200 px |
+| Laptop and dark laptop | 1920 × 1200 px |
+| Monitor | 2560 × 1440 px |
+| Tablet | 2030 × 1400 px |
 | Phone | 1080 × 2340 px |
+| Android phone | 1080 × 2364 px |
+| 1980s computer and 1970s TV | 1600 × 1200 px |
+| Billboard | 2800 × 1400 px |
+| Street screen | 1080 × 1920 px |
+| Roll-up banner | 1200 × 2600 px |
 | Framed posters | Left and right 1400 × 2100 px, middle 2100 × 1400 px |
 | Street poster | 1400 × 2100 px |
 | Book cover | 1400 × 2100 px |
@@ -60,7 +67,7 @@ Drag the divider to resize the picture and the settings, or focus it and use the
 ### Choices
 
 - **Colour grades:** Golden hour, Clean studio, Faded film, Moody, and Black and white.
-- **Wall colour:** on the laptop, framed posters, business cards and shop sign.
+- **Wall colour:** on every indoor scene with a painted wall, and on the shop sign.
 - **Download sizes:** landscape 2400 × 1600, square 2000 × 2000, portrait 1600 × 2000 and story 1080 × 1920.
 
 ## More scenes and custom images

@@ -58,4 +58,30 @@ screen("website", 1600, 1000, `
   <text x="76" y="330" font-size="118" class="big" fill="#4c1f38">Start before</text><text x="76" y="450" font-size="118" class="big" fill="#4c1f38">sunrise</text>
   <text x="80" y="530" font-size="34" fill="#4c1f38">Guided walks to the top, all year.</text>
   <rect x="80" y="590" width="270" height="78" rx="6" fill="#4c1f38"/><text x="215" y="640" font-size="30" class="bold" text-anchor="middle" fill="#fbf4ea">Find a route</text>`);
+screen("desk", 1600, 1200, `
+  <rect width="1600" height="1200" fill="#10241c"/>
+  <rect x="90" y="90" width="1420" height="96" fill="#8ff0b4"/><text x="130" y="158" font-size="58" class="bold" fill="#10241c">Harbour Log</text><text x="1470" y="158" font-size="58" class="bold" text-anchor="end" fill="#10241c">06:40</text>
+  ${[["Tern", "In", 78], ["Marlin", "Out", 34], ["Osprey", "In", 91], ["Petrel", "Due", 12]].map(([n, st, v], i) => `<text x="130" y="${330 + i * 130}" font-size="72" class="bold" fill="#8ff0b4">${n}</text><text x="560" y="${330 + i * 130}" font-size="72" fill="#8ff0b4">${st}</text>${range(10).map((k) => `<rect x="${800 + k * 68}" y="${276 + i * 130}" width="52" height="62" fill="${k < v / 10 ? "#8ff0b4" : "#1f4636"}"/>`).join("")}`).join("")}
+  <path d="M90 850H1510" stroke="#1f4636" stroke-width="8"/>
+  <text x="130" y="970" font-size="72" fill="#ffd27a">Wind north, light</text><text x="130" y="1080" font-size="72" fill="#8ff0b4">Next boat?</text><rect x="520" y="1018" width="44" height="74" fill="#8ff0b4"/>`);
+
+screen("kites", 2000, 1000, `
+  <rect width="2000" height="1000" fill="#ffcf3f"/><path d="M0 800C500 690 900 900 2000 740V1000H0z" fill="#ef6a3a"/>
+  <path d="M1290 640C1330 760 1240 800 1300 910" fill="none" stroke="#1d2a5c" stroke-width="12" stroke-linecap="round"/>
+  <path d="M1480 110L1740 330L1290 640L1230 300z" fill="#1d2a5c"/><path d="M1480 110L1740 330L1430 345z" fill="#e33d6f"/><path d="M1430 345L1290 640L1230 300z" fill="#fff6df"/>
+  <text x="130" y="350" font-size="210" class="big" fill="#1d2a5c">Hold on</text><text x="130" y="560" font-size="210" class="big" fill="#1d2a5c">tight.</text><text x="138" y="690" font-size="68" class="bold" fill="#1d2a5c">Kite day, every Sunday</text>`);
+
+screen("concert", 1080, 1920, `
+  <rect width="1080" height="1920" fill="#e33d6f"/>
+  ${range(9).map((i) => `<circle cx="540" cy="900" r="${450 - i * 48}" fill="${i % 2 ? "#e33d6f" : "#26103a"}"/>`).join("")}<circle cx="540" cy="900" r="22" fill="#ffd27a"/>
+  <text x="90" y="250" font-size="170" class="big" fill="#fff3e2">Slow</text><text x="90" y="400" font-size="170" class="big" fill="#fff3e2">Needle</text>
+  <text x="90" y="1560" font-size="70" class="bold" fill="#fff3e2">Records after dark</text><text x="90" y="1660" font-size="56" fill="#ffd9d0">Doors open at eight</text><rect x="90" y="1740" width="900" height="10" fill="#fff3e2"/>`);
+
+screen("recipes", 1450, 1000, `
+  <rect width="1450" height="1000" fill="#f6eee0"/><rect x="780" width="670" height="1000" fill="#d9572f"/>
+  <circle cx="1115" cy="500" r="265" fill="#fbf6ec"/><circle cx="1115" cy="500" r="215" fill="#f2e2c2"/><circle cx="1115" cy="500" r="190" fill="#e8892c"/>
+  ${range(7).map((i) => `<ellipse cx="${1115 + 105 * Math.cos(i * 0.9)}" cy="${500 + 105 * Math.sin(i * 0.9)}" rx="38" ry="17" transform="rotate(${i * 52 + 30} ${1115 + 105 * Math.cos(i * 0.9)} ${500 + 105 * Math.sin(i * 0.9)})" fill="#3d7a45"/>`).join("")}<circle cx="1115" cy="500" r="34" fill="#fbf6ec"/>
+  <text x="90" y="130" font-size="40" class="bold" fill="#5a2417">Pantry</text><text x="90" y="370" font-size="112" class="big" fill="#5a2417">Pumpkin</text><text x="90" y="485" font-size="112" class="big" fill="#5a2417">soup</text>
+  <text x="90" y="575" font-size="38" fill="#7d4a38">Forty minutes, one pot</text>
+  ${["1 small pumpkin", "2 onions", "A thumb of ginger"].map((x, i) => `<rect x="90" y="${650 + i * 72}" width="34" height="34" rx="6" fill="none" stroke="#d9572f" stroke-width="5"/><text x="146" y="${680 + i * 72}" font-size="36" fill="#5a2417">${x}</text>`).join("")}`);
 </script>
