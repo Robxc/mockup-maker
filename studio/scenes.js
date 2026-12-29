@@ -8,7 +8,7 @@ export const scenes = {
   phone: { label: "Phone", slots: 1, sizes: [["Screen", 1080, 2340]], fit: "fill", samples: ["samples/bus.webp"] },
   android: { label: "Android phone", tint: true, slots: 1, sizes: [["Screen", 1080, 2364]], fit: "fill", samples: ["samples/weather.webp"] },
   computer: { label: "1980s computer", tint: true, slots: 1, sizes: [["Screen", 1600, 1200]], fit: "fill", samples: ["samples/desk.webp"] },
-  tv: { label: "1970s TV", tint: true, slots: 1, sizes: [["Screen", 1600, 1200]], fit: "fill", samples: ["../demo/posters/night-bus.webp"] },
+  tv: { label: "1970s TV", tint: true, slots: 1, sizes: [["Screen", 1600, 1200]], fit: "fill", samples: ["samples/night-bus.webp"] },
   billboard: { label: "Billboard", slots: 1, sizes: [["Poster", 2800, 1400]], fit: "fill", samples: ["samples/kites.webp"] },
   digital: { label: "Street screen", slots: 1, sizes: [["Screen", 1080, 1920]], fit: "fill", samples: ["samples/concert.webp"] },
   banner: { label: "Roll-up banner", tint: true, slots: 1, sizes: [["Banner", 1200, 2600]], fit: "fill", samples: ["samples/market.webp"] },
