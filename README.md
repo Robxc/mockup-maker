@@ -61,7 +61,7 @@ Other shapes work too. **Fill the space** crops the edges, and **Show all of it*
 
 ### T-shirts
 
-There are four T-shirt scenes: a real photo on a hanger, one in sunlight, one on painted brick, and one that shows the front and the back. With a single design, the back can stay plain or carry the same design.
+There are seven T-shirt scenes. Four show the shirt on a hanger: a real photo, one in sunlight, one on painted brick, and one that shows the front and the back. Three show it worn by a mannequin: in a studio, in a shop, and from both sides. When a scene shows both sides and you add a single design, the back can stay plain or carry the same design.
 
 **[T-shirt in 3D](https://robxc.github.io/mockup-maker/studio/shirt/)** lets you turn a shirt round, drag your designs onto the front, back, sides and sleeves, and save a picture or a short clip.
 
