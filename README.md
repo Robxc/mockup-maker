@@ -2,6 +2,8 @@
 
 **[Open the Mockup Maker](https://robxc.github.io/mockup-maker/)**
 
+[![Tests](https://github.com/Robxc/mockup-maker/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Robxc/mockup-maker/actions/workflows/tests.yml)
+
 ![Mockups on laptops, phones, a tablet, vintage screens, a billboard, a banner, posters, a book, cards, a mug and a shop sign](studio/preview.webp)
 
 A free tool for showing your designs in realistic photos. It runs in the browser, needs no account, and never uploads your images.
@@ -144,12 +146,23 @@ The maths is in [`src/geometry.js`](src/geometry.js), separate from the page so 
 
 ## Run it yourself
 
-You need Node.js 21 or newer. There is nothing to install.
+Use Node.js 22 or 24 (both tested automatically). There is nothing to install.
 
 ```sh
+git clone https://github.com/Robxc/mockup-maker.git
+cd mockup-maker
 npm start
+```
+
+Open [Mockup Maker](http://localhost:4300/) or the [Mockup Gallery](http://localhost:4300/gallery.html) in your browser. Keep the terminal running while you use the local pages, and press Ctrl+C to stop the server.
+
+Run the automated tests in a separate terminal inside the project folder:
+
+```sh
 npm test
 ```
+
+The [GitHub Actions test workflow](https://github.com/Robxc/mockup-maker/actions/workflows/tests.yml) also runs on pull requests and pushes to `main`, using Node.js 22 and 24.
 
 ## Credits
 
