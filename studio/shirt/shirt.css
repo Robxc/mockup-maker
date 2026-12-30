@@ -1,0 +1,73 @@
+/* What the T-shirt page adds to studio.css. */
+
+#view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#view[data-backdrop="none"] { background: repeating-conic-gradient(light-dark(#d5dadc, #23272b) 0 25%, light-dark(#eef0f1, #1a1d20) 0 50%) 50% / 24px 24px; }
+#view:focus-visible { outline-offset: -3px; }
+#view.over { cursor: move; }
+#view.turning { cursor: grabbing; }
+#shirt { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity 0.25s; }
+.stage[aria-busy="true"] #shirt { opacity: 0; }
+.stage.dropping { outline-offset: 0; }
+#trouble { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; background: var(--backdrop); text-align: center; }
+#trouble[hidden], #placing[hidden] { display: none; }
+
+/* A touch target of 44 px around a smaller dot. */
+.grip { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; cursor: nwse-resize; touch-action: none; }
+.grip[hidden] { display: none; }
+.grip i { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid #fff; border-radius: 50%; background: #14181b; color: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.5); }
+.grip i::before { width: 12px; height: 12px; background: currentcolor; content: ""; }
+#handle i::before { clip-path: polygon(0 0, 55% 0, 38% 17%, 83% 62%, 100% 45%, 100% 100%, 45% 100%, 62% 83%, 17% 38%, 0 55%); }
+#discard { cursor: pointer; }
+#discard i::before { clip-path: polygon(15% 0, 50% 35%, 85% 0, 100% 15%, 65% 50%, 100% 85%, 85% 100%, 50% 65%, 15% 100%, 0 85%, 35% 50%, 0 15%); }
+
+.views { display: flex; flex: none; justify-content: center; gap: 8px; padding-top: 10px; }
+.views .button[aria-pressed="true"] { border-color: var(--text); background: var(--text); color: var(--panel-colour); }
+
+#thumbs li:first-child .pick { outline: 0; }
+#thumbs .pick[aria-pressed="true"] { outline: 2px solid var(--mark); outline-offset: 1px; }
+#thumbs .pick, .sample { background: repeating-conic-gradient(#8d9499 0 25%, #a7adb1 0 50%) 50% / 16px 16px; }
+#samples { display: flex; gap: 10px; }
+#samples[hidden] { display: none; }
+.sample { width: 64px; height: 64px; padding: 4px; border: 1px solid var(--edge); border-radius: 8px; cursor: pointer; }
+.sample:hover { border-color: var(--text); }
+.sample img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+#unpicked { color: var(--soft); }
+#unpicked[hidden] { display: none; }
+.places { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.places .button { justify-self: stretch; margin: 0; padding: 0 8px; }
+#placing .tick { display: flex; cursor: pointer; }
+#placing .tick[hidden] { display: none; }
+.tick input { width: 22px; height: 22px; margin: 0; accent-color: var(--mark); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+#placing label { grid-template-columns: 44px minmax(0, 1fr) 62px; }
+#placing [type="range"] { --from: 0%; }
+/* Size starts at the left, so it has no mark in the middle. */
+#size-dial { background: linear-gradient(90deg, var(--mark) var(--to), var(--track) var(--to)) center / 100% 6px no-repeat; }
+
+@media (prefers-reduced-motion: reduce) {
+  #shirt { transition: none; }
+}
+/* Keep these the same as in studio.css. */
+@media (max-width: 900px) and (orientation: portrait), (max-width: 560px) {
+  main { grid-template-rows: clamp(30dvh, var(--stage, 54dvh), 70dvh) auto minmax(0, 1fr); }
+  #view { border-radius: 0; }
+  .views { padding-top: 6px; }
+}
+@media (max-width: 560px) {
+  #status { padding-inline: 12px; }
+}
+@media (max-height: 560px) {
+  .views { padding-top: 4px; }
+}

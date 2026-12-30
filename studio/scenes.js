@@ -1,6 +1,7 @@
 // The photographed scenes. `slots` is how many images each one holds, and
 // `sizes` gives the best size in pixels for each, in the same order. Scenes with `cloth`
-// can be dyed any colour, and start with that one.
+// can be dyed any colour, and start with that one. `wall` is the colour a plain wall starts in.
+// Scenes with `back` show the back of the shirt in the second place.
 export const scenes = {
   laptop: { label: "Laptop", tint: true, slots: 1, sizes: [["Screen", 1920, 1200]], fit: "fill", samples: ["samples/website.webp"] },
   "dark-laptop": { label: "Dark laptop", tint: true, slots: 1, sizes: [["Screen", 1920, 1200]], fit: "fill", samples: ["samples/website.webp"] },
@@ -16,6 +17,9 @@ export const scenes = {
   street: { label: "Street poster", slots: 1, sizes: [["Poster", 1400, 2100]], fit: "fill", samples: ["../demo/posters/mango.webp"] },
   frames: { label: "Framed posters", tint: true, slots: 3, sizes: [["Left", 1400, 2100], ["Middle", 2100, 1400], ["Right", 1400, 2100]], fit: "fill", samples: ["lake", "rain", "moth"].map((name) => `../demo/posters/${name}.webp`) },
   tshirt: { label: "T-shirt", tint: true, cloth: "#f3f1ec", backdrops: ["concrete", "plaster", "brick", "white-brick", "wood", "plain"], slots: 1, sizes: [["Print", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp"] },
+  "tshirt-sun": { label: "T-shirt, sunlight", cloth: "#f3f1ec", slots: 1, sizes: [["Print", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp"] },
+  "tshirt-brick": { label: "T-shirt, brick", tint: true, wall: "#7fa08c", cloth: "#f3f1ec", slots: 1, sizes: [["Print", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp"] },
+  "tshirt-pair": { label: "T-shirt, both sides", tint: true, wall: "#a9b3ee", cloth: "#a8322d", back: true, slots: 2, sizes: [["Front", 2400, 3200], ["Back", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp", "samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp", "samples/tee-fish.webp"] },
   book: { label: "Book", slots: 1, sizes: [["Front cover", 1400, 2100]], fit: "fill", samples: ["../demo/posters/summit.webp"] },
   cards: { label: "Business cards", tint: true, slots: 2, sizes: [["Each card", 2100, 1200]], fit: "all", samples: ["logo.svg"] },
   mug: { label: "Mug", slots: 1, sizes: [["Print", 2000, 2000]], fit: "all", samples: ["logo.svg"] },

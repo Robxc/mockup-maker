@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Put your pictures on a 3D T-shirt, front, back and sides, turn it round, and save a picture or a short clip. Free, and nothing is uploaded.">
+<title>T-shirt in 3D | Mockup Maker</title>
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../demo/fonts/archivo.woff2">
+<link rel="preload" as="fetch" type="model/gltf-binary" crossorigin href="shirt.glb">
+<script>
+// Puts the saved theme on before the page is drawn, so it does not flash. See theme.js.
+try {
+  const { mode, css } = JSON.parse(localStorage.getItem("mockup-maker-theme"));
+  document.documentElement.dataset.mode = mode;
+  document.documentElement.style.cssText = css;
+} catch {}
+</script>
+<link rel="stylesheet" href="../studio.css">
+<link rel="stylesheet" href="shirt.css">
+<script type="importmap">{ "imports": { "three": "./three/three.module.min.js" } }</script>
+<script type="module" src="shirt.js"></script>
+</head>
+<body>
+<header>
+  <h1>Mockup Maker</h1>
+  <nav aria-label="Page">
+    <a class="button quiet" href="../index.html">Photo<span>&nbsp;scenes</span></a>
+    <button type="button" class="button quiet" popovertarget="theme">Theme</button>
+    <button id="toggle" type="button" class="button quiet" aria-expanded="true" aria-controls="panel">Hide settings</button>
+  </nav>
+</header>
+
+<div id="theme" popover role="dialog" aria-label="Theme">
+  <fieldset class="segments" aria-label="Look">
+    <label><input type="radio" name="mode" value="dark"><span>Dark</span></label>
+    <label><input type="radio" name="mode" value="light"><span>Light</span></label>
+    <label><input type="radio" name="mode" value="match"><span>Match device</span></label>
+  </fieldset>
+  <fieldset class="swatches">
+    <legend>Accent colour</legend>
+    <div id="accents"></div>
+    <label class="choice"><input type="radio" name="accent" value="custom"><span><i class="dot"></i>Own colour</span></label>
+    <div class="picker" role="group" aria-label="Own accent colour"></div>
+  </fieldset>
+  <button id="theme-reset" class="button quiet" type="button">Reset theme</button>
+</div>
+
+<main>
+  <section class="stage" aria-label="T-shirt" aria-busy="true">
+    <div id="view" tabindex="0" role="application" aria-label="T-shirt in 3D" aria-describedby="keys">
+      <canvas id="shirt"></canvas>
+      <button id="handle" class="grip" type="button" tabindex="-1" aria-label="Drag to resize and turn the picture" hidden><i></i></button>
+      <button id="discard" class="grip" type="button" tabindex="-1" aria-label="Remove the picture" hidden><i></i></button>
+      <p id="trouble" hidden></p>
+    </div>
+    <p id="keys" hidden>Arrow keys turn the shirt. With a picture chosen, arrow keys move it, plus and minus resize it, the comma and full stop keys turn it, Delete removes it and Escape lets go of it. Page Down chooses the next picture.</p>
+    <div class="views" role="group" aria-label="Turn the shirt">
+      <button type="button" class="button quiet" data-face="front">Front</button>
+      <button type="button" class="button quiet" data-face="back">Back</button>
+      <button type="button" class="button quiet" id="spin" aria-pressed="false">Keep turning</button>
+    </div>
+    <p id="status" role="status">Loading the shirt…</p>
+  </section>
+
+  <div id="divider" role="separator" tabindex="0" aria-controls="panel" aria-label="Resize the panels" title="Drag to resize. Double-click to reset."></div>
+
+  <form id="panel" aria-label="Settings">
+    <div class="settings">
+      <details id="picture-group" open>
+        <summary>Your pictures</summary>
+        <div class="images">
+          <label class="drop"><input id="files" type="file" accept="image/*" multiple><span>Add pictures</span><small>or drop or paste them anywhere</small></label>
+          <ul id="thumbs"></ul>
+          <p id="hint"></p>
+          <div id="samples" role="group" aria-label="Samples"></div>
+        </div>
+      </details>
+
+      <details id="place-group" open>
+        <summary>Place and size</summary>
+        <p id="unpicked">Choose a picture to place it.</p>
+        <fieldset id="placing" class="light" aria-label="Place and size" hidden>
+          <div class="places" role="group" aria-label="Move the picture to">
+            <button type="button" class="button quiet" data-part="front">Front</button>
+            <button type="button" class="button quiet" data-part="back">Back</button>
+            <button type="button" class="button quiet" data-part="side-left">Left side</button>
+            <button type="button" class="button quiet" data-part="side-right">Right side</button>
+            <button type="button" class="button quiet" data-part="sleeve-left">Left sleeve</button>
+            <button type="button" class="button quiet" data-part="sleeve-right">Right sleeve</button>
+          </div>
+          <label>Size <input id="size-dial" type="range" min="2" max="110" step="0.5"><output for="size-dial"></output></label>
+          <label>Turn <input id="turn-dial" type="range" min="-180" max="180"><output for="turn-dial"></output></label>
+          <label class="tick"><input id="spill" type="checkbox"> Carry on over the sleeves</label>
+          <div class="row">
+            <button id="forward" type="button" class="button quiet">Bring to front</button>
+            <button id="copy" type="button" class="button quiet">Make a copy</button>
+          </div>
+        </fieldset>
+      </details>
+
+      <details id="colour-group" open>
+        <summary>Shirt colour</summary>
+        <fieldset class="swatches" aria-label="Shirt colour">
+          <label class="swatch" style="--swatch:#f4f2ed"><input type="radio" name="colour" value="#f4f2ed" aria-label="White" checked><i></i></label>
+          <label class="swatch" style="--swatch:#1b1b1d"><input type="radio" name="colour" value="#1b1b1d" aria-label="Black"><i></i></label>
+          <label class="swatch" style="--swatch:#9a9da0"><input type="radio" name="colour" value="#9a9da0" aria-label="Grey"><i></i></label>
+          <label class="swatch" style="--swatch:#1f2d4a"><input type="radio" name="colour" value="#1f2d4a" aria-label="Navy"><i></i></label>
+          <label class="swatch" style="--swatch:#2f5547"><input type="radio" name="colour" value="#2f5547" aria-label="Forest green"><i></i></label>
+          <label class="swatch" style="--swatch:#a3292b"><input type="radio" name="colour" value="#a3292b" aria-label="Red"><i></i></label>
+          <label class="swatch" style="--swatch:#d8c3a0"><input type="radio" name="colour" value="#d8c3a0" aria-label="Sand"><i></i></label>
+          <label class="choice"><input type="radio" name="colour" value="custom"><span><i class="dot"></i>Own colour</span></label>
+          <div id="picker" class="picker" role="group" aria-label="Own shirt colour"></div>
+        </fieldset>
+      </details>
+
+      <details id="backdrop-group" open>
+        <summary>Backdrop</summary>
+        <fieldset class="segments" aria-label="Backdrop">
+          <label><input type="radio" name="backdrop" value="dark" checked><span>Dark</span></label>
+          <label><input type="radio" name="backdrop" value="light"><span>Light</span></label>
+          <label><input type="radio" name="backdrop" value="none"><span>None</span></label>
+        </fieldset>
+      </details>
+    </div>
+
+    <div class="download">
+      <label class="size"><span>Size</span>
+        <select id="size">
+          <option value="1600x2000">Portrait, 1600 × 2000</option>
+          <option value="2000x2000">Square, 2000 × 2000</option>
+          <option value="1080x1920">Story, 1080 × 1920</option>
+          <option value="2400x1600">Landscape, 2400 × 1600</option>
+        </select>
+      </label>
+      <fieldset class="segments" aria-label="File type">
+        <label><input type="radio" name="format" value="png" checked><span>PNG</span></label>
+        <label><input type="radio" name="format" value="clip"><span>Clip</span></label>
+      </fieldset>
+      <button id="download" class="button" type="button" disabled>Download</button>
+    </div>
+  </form>
+</main>
+</body>
+</html>

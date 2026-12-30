@@ -1,8 +1,7 @@
-const key = "mockup-maker-panels";
 const stacked = matchMedia("(max-width: 900px) and (orientation: portrait), (max-width: 560px)");
 
 // Some browsers block storage. The panels then work as usual, but are not remembered.
-function recall() {
+function recall(key) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? {};
   } catch {
@@ -13,16 +12,17 @@ function recall() {
 /**
  * Makes the two panels resizable by mouse, touch and keyboard, lets the settings be hidden,
  * and remembers sizes and folded sections on this device. Calls `resized` when the space
- * for the picture changes.
+ * for the picture changes. Pages with other sections pass their own `key`, so that one
+ * page does not forget what was folded on the other.
  */
-export function createPanels(resized) {
+export function createPanels(resized, key = "mockup-maker-panels") {
   const main = document.querySelector("main");
   const stage = document.querySelector(".stage");
   const form = document.querySelector("#panel");
   const divider = document.querySelector("#divider");
   const toggle = document.querySelector("#toggle");
   const sections = [...form.querySelectorAll("details")];
-  const kept = { closed: [], ...recall() };
+  const kept = { closed: [], ...recall(key) };
 
   const save = () => {
     try {

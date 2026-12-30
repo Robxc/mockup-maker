@@ -28,7 +28,7 @@ function settings() {
   return {
     fit: panel.elements.fit.value,
     paper: !scenes[scene()].cloth ? "#ffffff" : cloth === "custom" ? dye.hex : cloth,
-    wall: wall === "custom" ? picker.hex : wall || null,
+    wall: wall === "custom" ? picker.hex : wall || scenes[scene()].wall || null,
     look: panel.elements.look.value,
     brightness: $("#brightness").value / 100,
     warmth: $("#warmth").value / 100,
@@ -43,6 +43,11 @@ function samplesFor(id) {
   const [red, green, blue] = settings().paper.match(/[\da-f]{2}/gi).map((pair) => parseInt(pair, 16));
   return darkSamples && 0.3 * red + 0.59 * green + 0.11 * blue < 130 ? darkSamples : samples;
 }
+
+// Shows nothing on the back of the shirt when there is only a design for the front.
+const unprinted = Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
+const frontOnly = () => Boolean(scenes[scene()].back) && own.length === 1;
+const designs = () => (frontOnly() && panel.elements.back.value === "plain" ? [own[0], unprinted] : own);
 
 // The picture behind the scene, for the scenes that are cut out.
 function behind(id, framing, small) {
@@ -60,7 +65,7 @@ async function photograph(width, height, small = false) {
     own.length ? null : Promise.all(samplesFor(id).map(openOnce)),
     behind(id, framing, small),
   ]);
-  return photographer.take(view, { width, height, images: samples ?? own, backdrop, ...settings() });
+  return photographer.take(view, { width, height, images: samples ?? designs(), backdrop, ...settings() });
 }
 
 // The light renders are sharp up to about 1400 px on the page. Bigger previews use the full ones.
@@ -139,6 +144,7 @@ function sizeNote(image, index) {
 function showControls() {
   const { slots: count, sizes, tint, cloth } = scenes[scene()];
   $("#cloth-group").hidden = !cloth;
+  $("#back-group").hidden = !frontOnly();
   $("#backdrop-group").hidden = !scenes[scene()].backdrops;
   $("#wall-group").hidden = !tint;
   showSizes();
@@ -235,7 +241,7 @@ async function showGrades(turn) {
   ]);
   if (turn !== latest) return;
   for (const canvas of document.querySelectorAll("#looks canvas")) {
-    const options = { ...settings(), look: canvas.dataset.look, images: samples ?? own, backdrop };
+    const options = { ...settings(), look: canvas.dataset.look, images: samples ?? designs(), backdrop };
     const picture = photographer.take(view, { ...options, width: canvas.width, height: canvas.height });
     canvas.getContext("2d").drawImage(picture, 0, 0);
   }

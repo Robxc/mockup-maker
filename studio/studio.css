@@ -129,6 +129,7 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
   cursor: pointer;
 }
 .button { border-color: light-dark(rgb(0 0 0 / 0.3), transparent); background: var(--accent); color: var(--on-accent); font-weight: 700; }
+header a.button { text-decoration: none; }
 .button:hover { filter: brightness(1.08); }
 .button:disabled { opacity: 0.5; cursor: default; }
 .button.quiet, .choice span { border-color: var(--edge); background: transparent; color: var(--text); }
@@ -280,7 +281,11 @@ select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(-
   form { border-radius: 14px 14px 0 0; }
 }
 @media (max-width: 560px) {
-  header { min-height: 52px; padding: 4px 12px 4px 16px; }
+  h1 { font-size: 17px; white-space: nowrap; }
+  nav { gap: 6px; }
+  header .button { min-width: 44px; padding-inline: 11px; }
+  header { gap: 8px; min-height: 52px; padding: 4px 12px 4px 16px; }
+  header a.button span { position: absolute; width: 1px; height: 1px; overflow: hidden; }
   #theme, #about { top: 56px; }
   #toggle { display: none; }
   .strip .tile { flex: none; width: 52px; }
@@ -288,6 +293,9 @@ select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(-
   .download { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding: 10px 12px; }
   .size { display: block; grid-column: auto; }
   .size > span { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+}
+@media (max-width: 370px) {
+  h1 { font-size: 16px; white-space: normal; }
 }
 @media (max-width: 350px) {
   .download { grid-template-columns: auto minmax(0, 1fr); }

@@ -52,12 +52,18 @@ These sizes match each scene and give the sharpest result.
 | Framed posters | Left and right 1400 × 2100 px, middle 2100 × 1400 px |
 | Street poster | 1400 × 2100 px |
 | Book cover | 1400 × 2100 px |
-| T-shirt | 2400 × 3200 px, with a transparent background |
+| T-shirts | 2400 × 3200 px each, with a transparent background |
 | Business cards | 2100 × 1200 px each |
 | Mug | 2000 × 2000 px |
 | Shop sign | 2000 × 2000 px |
 
 Other shapes work too. **Fill the space** crops the edges, and **Show all of it** leaves white around the image. On a T-shirt, see-through parts of your design show the shirt instead of white.
+
+### T-shirts
+
+There are four T-shirt scenes: a real photo on a hanger, one in sunlight, one on painted brick, and one that shows the front and the back. With a single design, the back can stay plain or carry the same design.
+
+**[T-shirt in 3D](https://robxc.github.io/mockup-maker/studio/shirt/)** lets you turn a shirt round, drag your designs onto the front, back, sides and sleeves, and save a picture or a short clip.
 
 ### Theme
 
@@ -71,7 +77,7 @@ Drag the divider to resize the picture and the settings, or focus it and use the
 
 - **Colour grades:** Golden hour, Clean studio, Faded film, Moody, and Black and white.
 - **Shirt colour:** white, black, grey, navy, forest green, red, sand or any colour you like.
-- **Background:** behind the T-shirt, choose concrete, plaster, brick, white brick, wood or a plain colour, or add your own photo.
+- **Background:** behind the photographed T-shirt, choose concrete, plaster, brick, white brick, wood or a plain colour, or add your own photo.
 - **Wall colour:** on every indoor scene with a painted wall, and on the shop sign.
 - **Download sizes:** landscape 2400 × 1600, square 2000 × 2000, portrait 1600 × 2000 and story 1080 × 1920.
 
@@ -81,7 +87,7 @@ Nearly every scene is modelled, lit and rendered in Blender, and more are coming
 
 ## How the photos work
 
-The scenes were modelled and lit in Blender, apart from the T-shirt, which is a real photo separated into the same layers. Each render was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
+The scenes were modelled and lit in Blender, apart from the first T-shirt, which is a real photo separated into the same layers. Each render was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
 
 ```
 picture = black + artwork × (white − black)
@@ -100,6 +106,7 @@ The page shows a light preview of each scene and only fetches the full-size rend
 | [`studio/colour.js`](studio/colour.js) | The colour picker |
 | [`studio/panels.js`](studio/panels.js) | Resizable and foldable panels |
 | [`studio/mesh.js`](studio/mesh.js) | Follows curved and creased surfaces |
+| [`studio/shirt/`](studio/shirt/) | The T-shirt in 3D |
 
 ## Mockup Gallery
 
@@ -170,6 +177,8 @@ The [GitHub Actions test workflow](https://github.com/Robxc/mockup-maker/actions
 ## Credits
 
 Designed and built by [Robert](https://robert-showcase.vercel.app). The sample posters are original and drawn in code in [`demo/posters/source.html`](demo/posters/source.html), and the sample screens in [`studio/samples/source.html`](studio/samples/source.html). The demo uses the [Archivo](https://fonts.google.com/specimen/Archivo) typeface under the [Open Font License](demo/fonts/OFL.txt).
+
+The T-shirt in 3D is drawn with [three.js](https://threejs.org) under the [MIT licence](studio/shirt/three/LICENSE).
 
 Surface scans and room light come from [Poly Haven](https://polyhaven.com) (CC0).
 
