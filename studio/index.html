@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Put your designs on laptops, phones, a tablet, a vintage TV or computer, a billboard, a banner, posters, a book, business cards, a mug or a shop sign, and download the picture. Free, and nothing is uploaded.">
+<meta name="description" content="Put your designs on laptops, phones, a tablet, a vintage TV or computer, a billboard, a banner, posters, a book, a T-shirt, business cards, a mug or a shop sign, and download the picture. Free, and nothing is uploaded.">
 <title>Mockup Maker</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../demo/fonts/archivo.woff2">
@@ -45,7 +45,7 @@ try {
 
 <div id="about" popover role="dialog" aria-labelledby="about-title">
   <h2 id="about-title">Made in Blender</h2>
-  <p>Every scene is a 3D model, lit and rendered in Blender like a real photo. More scenes are coming.</p>
+  <p>Nearly every scene is a 3D model, lit and rendered in Blender like a real photo. More scenes are coming.</p>
   <p>Want your own product or scene? You can ask for a custom Blender image, for a fee.</p>
   <a class="button" href="https://robert-showcase.vercel.app/#contact">Ask for a custom image</a>
   <button type="button" class="button quiet" popovertarget="about" popovertargetaction="hide">Close</button>
@@ -80,6 +80,29 @@ try {
         <fieldset class="segments" aria-label="Image fit">
           <label><input type="radio" name="fit" value="fill"><span>Fill the space</span></label>
           <label><input type="radio" name="fit" value="all"><span>Show all of it</span></label>
+        </fieldset>
+      </details>
+
+      <details id="cloth-group" open hidden>
+        <summary>Shirt colour</summary>
+        <fieldset class="swatches" aria-label="Shirt colour">
+          <label class="swatch" style="--swatch:#f3f1ec"><input type="radio" name="cloth" value="#f3f1ec" aria-label="White" checked><i></i></label>
+          <label class="swatch" style="--swatch:#1b1b1d"><input type="radio" name="cloth" value="#1b1b1d" aria-label="Black"><i></i></label>
+          <label class="swatch" style="--swatch:#8d9095"><input type="radio" name="cloth" value="#8d9095" aria-label="Grey"><i></i></label>
+          <label class="swatch" style="--swatch:#1f2c4d"><input type="radio" name="cloth" value="#1f2c4d" aria-label="Navy"><i></i></label>
+          <label class="swatch" style="--swatch:#2f5547"><input type="radio" name="cloth" value="#2f5547" aria-label="Forest green"><i></i></label>
+          <label class="swatch" style="--swatch:#a8322d"><input type="radio" name="cloth" value="#a8322d" aria-label="Red"><i></i></label>
+          <label class="swatch" style="--swatch:#d8bf94"><input type="radio" name="cloth" value="#d8bf94" aria-label="Sand"><i></i></label>
+          <label class="choice"><input type="radio" name="cloth" value="custom"><span><i class="dot"></i>Own colour</span></label>
+          <div id="dye" class="picker" role="group" aria-label="Own shirt colour"></div>
+        </fieldset>
+      </details>
+
+      <details id="backdrop-group" open hidden>
+        <summary>Background</summary>
+        <fieldset aria-label="Background">
+          <div id="backdrops"></div>
+          <label class="drop"><input id="backdrop-file" type="file" accept="image/*"><span>Use your own background</span><small>a wall, a street, a studio</small></label>
         </fieldset>
       </details>
 

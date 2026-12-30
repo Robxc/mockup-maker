@@ -1,4 +1,4 @@
 <!doctype html><script type=module>
-import {createPhotographer} from "./photo.js";import {openOnce,openScene,scenes} from "./scenes.js";
-const p=createPhotographer();window.out={};for(const id in scenes){const s=scenes[id];const v=await openScene(id,"wide");const c=p.take(v,{width:480,height:480,images:await Promise.all(s.samples.map(openOnce)),fit:s.fit,paper:"#ffffff",wall:null,look:"golden",brightness:0,warmth:0});window.out[id]=c.toDataURL("image/webp",.86)}window.done=1
+import {createPhotographer} from "./photo.js";import {openBackdrop,openOnce,openScene,scenes} from "./scenes.js";
+const p=createPhotographer();window.out={};for(const id in scenes){const s=scenes[id];const v=await openScene(id,"wide");const c=p.take(v,{width:480,height:480,images:await Promise.all(s.samples.map(openOnce)),fit:s.fit,paper:s.cloth??"#ffffff",backdrop:s.backdrops?await openBackdrop(id,s.backdrops[0],"wide"):null,wall:null,look:"golden",brightness:0,warmth:0});window.out[id]=c.toDataURL("image/webp",.86)}window.done=1
 </script>

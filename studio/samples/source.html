@@ -84,4 +84,24 @@ screen("recipes", 1450, 1000, `
   <text x="90" y="130" font-size="40" class="bold" fill="#5a2417">Pantry</text><text x="90" y="370" font-size="112" class="big" fill="#5a2417">Pumpkin</text><text x="90" y="485" font-size="112" class="big" fill="#5a2417">soup</text>
   <text x="90" y="575" font-size="38" fill="#7d4a38">Forty minutes, one pot</text>
   ${["1 small pumpkin", "2 onions", "A thumb of ginger"].map((x, i) => `<rect x="90" y="${650 + i * 72}" width="34" height="34" rx="6" fill="none" stroke="#d9572f" stroke-width="5"/><text x="146" y="${680 + i * 72}" font-size="36" fill="#5a2417">${x}</text>`).join("")}`);
+
+// T-shirt prints have no background, so the cloth shows through. Save them with transparency.
+screen("tee-sun", 1200, 1600, `
+  <clipPath id="round"><circle cx="600" cy="640" r="470"/></clipPath>
+  <g clip-path="url(#round)"><rect y="150" width="1200" height="520" fill="#f2a33a"/><circle cx="600" cy="560" r="215" fill="#e2502f"/>
+  ${range(7).map((i) => `<path d="M60 ${690 + i * 66}q90 ${-34 + i * 2} 180 0t180 0 180 0 180 0 180 0 180 0v${40 - i * 3}q-90 ${-34 + i * 2}-180 0t-180 0-180 0-180 0-180 0-180 0z" fill="${i % 2 ? "#e2502f" : "#1d6f78"}"/>`).join("")}</g>
+  <text x="600" y="1340" font-size="178" class="big" text-anchor="middle" fill="#1d6f78">Low tide</text>
+  <text x="600" y="1450" font-size="64" class="bold" text-anchor="middle" fill="#e2502f">Swim club, sunrise to seven</text>`);
+
+screen("tee-fish", 1200, 1600, `
+  ${[["#ff7a59", 330, 1], ["#ffd166", 640, -1], ["#6fd3c3", 950, 1]].map(([c, y, d]) => `<g transform="translate(600 ${y}) scale(${d} 1)"><path d="M-430 0C-300-150 60-170 250-20L420-130C390-50 390 50 420 130L250 20C60 170-300 150-430 0z" fill="${c}"/><path d="M-190-112C-130-40-130 40-190 112" fill="none" stroke="#1b1b1d" stroke-width="16"/>${range(4).map((i) => `<path d="M${-80 + i * 82} ${-84 + i * 14}q44 ${84 - i * 14} 0 ${168 - i * 28}" fill="none" stroke="#1b1b1d" stroke-width="14"/>`).join("")}<circle cx="-300" cy="-22" r="24" fill="#1b1b1d"/></g>`).join("")}
+  <text x="600" y="1310" font-size="160" class="big" text-anchor="middle" fill="#fff3e2">Catch</text><text x="600" y="1470" font-size="160" class="big" text-anchor="middle" fill="#fff3e2">of the day</text>`);
+
+screen("tee-radio", 1200, 1600, `
+  <path d="M760 330L960 60" stroke="#f6e7c8" stroke-width="20" stroke-linecap="round"/><circle cx="962" cy="58" r="28" fill="#f2a33a"/>
+  <rect x="130" y="320" width="940" height="640" rx="90" fill="#f6e7c8"/><circle cx="410" cy="640" r="210" fill="#e2502f"/>${range(4).map((i) => `<circle cx="410" cy="640" r="${170 - i * 44}" fill="none" stroke="#f6e7c8" stroke-width="14"/>`).join("")}
+  <rect x="690" y="440" width="300" height="130" rx="18" fill="#2f5547"/>${range(7).map((i) => `<path d="M${722 + i * 39} 540v${i % 3 ? -36 : -66}" stroke="#f6e7c8" stroke-width="8"/>`).join("")}<path d="M850 456v98" stroke="#f2a33a" stroke-width="10"/>
+  <circle cx="760" cy="740" r="66" fill="#f2a33a"/><circle cx="924" cy="740" r="66" fill="#f2a33a"/><path d="M760 740l-26-46M924 740l34-40" stroke="#2f5547" stroke-width="14" stroke-linecap="round"/>
+  <text x="600" y="1170" font-size="170" class="big" text-anchor="middle" fill="#f6e7c8">Stay</text><text x="600" y="1375" font-size="170" class="big" text-anchor="middle" fill="#f6e7c8">tuned in</text>
+  <text x="600" y="1500" font-size="62" class="bold" text-anchor="middle" fill="#f2a33a">Kitchen radio, all day long</text>`);
 </script>

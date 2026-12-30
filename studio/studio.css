@@ -113,7 +113,10 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
 .tile:hover span { color: var(--text); }
 .tile :checked + * { outline: 3px solid var(--mark); outline-offset: 2px; }
 .tile :checked ~ span { color: var(--text); font-weight: 700; }
-#looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; padding-top: 5px; }
+#looks, #backdrops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; padding-top: 5px; }
+#backdrops :is(img, .plain) { aspect-ratio: 4 / 3; }
+#backdrops .plain { display: block; border-radius: 6px; background: #dedbd5; }
+#backdrop-group .drop { margin-top: 14px; }
 
 .button, .choice span {
   display: inline-flex;
@@ -252,7 +255,7 @@ select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(-
   .size { grid-column: auto; }
 }
 @container panel (min-width: 900px) {
-  #looks { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #looks, #backdrops { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 /* Short windows, such as a phone on its side: the download button scrolls with the settings. */

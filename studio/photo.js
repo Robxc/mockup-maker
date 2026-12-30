@@ -34,9 +34,10 @@ void main() {
 
 const photoFragment = `#version 300 es
 precision highp float;
-uniform sampler2D white, black, masks, wall, placed0, placed1, placed2;
+uniform sampler2D white, black, masks, wall, placed0, placed1, placed2, backdrop;
 uniform vec3 average, tint;
-uniform float wallOn;
+uniform vec4 spread;
+uniform float wallOn, cutout, shadowOn, exposure;
 in vec2 uv;
 out vec4 colour;
 
@@ -48,7 +49,16 @@ void main() {
   art = covered > 0.02 ? art / covered : average;
   vec3 dark = texture(black, uv).rgb;
   vec3 lit = dark + art * max(texture(white, uv).rgb - dark, 0.0);
-  lit *= mix(vec3(1.0), tint, texture(wall, uv).r * wallOn);
+  vec2 behind = texture(wall, uv).rg;
+  if (cutout > 0.5) {
+    // A daylight photo is brighter than the renders the grades were balanced for.
+    lit *= exposure;
+    // The renders end at the edge of the subject, and the rest of the picture is the backdrop.
+    vec3 back = texture(backdrop, spread.xy + uv * spread.zw).rgb * mix(1.0, pow(behind.g, 1.9), shadowOn);
+    lit += back * behind.r * mix(vec3(1.0), tint, wallOn);
+  } else {
+    lit *= mix(vec3(1.0), tint, behind.r * wallOn);
+  }
   colour = vec4(lit, 1.0);
 }`;
 
@@ -135,8 +145,13 @@ function program(gl, vertex, fragment) {
 
 const linear = (value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
 
-/** Draws an artwork onto a sheet with the slot's shape, filling it or shown whole. */
-function sheet(image, ratio, fit, paper) {
+const linearHex = (hex) => [1, 3, 5].map((at) => linear(parseInt(hex.slice(at, at + 2), 16) / 255));
+
+/**
+ * Draws an artwork onto a sheet with the slot's shape, filling it or shown whole. On cloth
+ * the sheet is the cloth's own colour, so see-through parts of the artwork stay unprinted.
+ */
+function sheet(image, ratio, fit, paper, cloth) {
   const long = 2048;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(ratio >= 1 ? long : long * ratio);
@@ -147,11 +162,18 @@ function sheet(image, ratio, fit, paper) {
   ctx.imageSmoothingQuality = "high";
   const iw = image.naturalWidth || image.width || 1000;
   const ih = image.naturalHeight || image.height || 1000;
-  const pad = fit === "all" ? 0.86 : 1;
+  const pad = fit === "all" && !cloth ? 0.86 : 1;
   const scale = Math[fit === "all" ? "min" : "max"](canvas.width / iw, canvas.height / ih) * pad;
   // Taller pages keep their top, where a website's header is.
   const top = fit === "fill" && ih / iw > canvas.height / canvas.width && ratio > 1.3;
+  if (cloth) {
+    // A thin unprinted edge, so the print never runs on past its own area.
+    ctx.beginPath();
+    ctx.rect(4, 4, canvas.width - 8, canvas.height - 8);
+    ctx.clip();
+  }
   ctx.drawImage(image, (canvas.width - iw * scale) / 2, top ? 0 : (canvas.height - ih * scale) / 2, iw * scale, ih * scale);
+  if (cloth) return { canvas, average: linearHex(paper) };
   const dot = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   dot.drawImage(canvas, 0, 0, 1, 1);
   const average = [...dot.getImageData(0, 0, 1, 1).data].slice(0, 3).map((value) => linear(value / 255));
@@ -171,6 +193,15 @@ export function createPhotographer() {
   const deep = Boolean(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
   const negative = { frame: gl.createFramebuffer(), picture: null, width: 0, height: 0 };
   let kept = null;
+  const hung = { image: undefined, picture: null };
+
+  // The picture behind a cut-out scene, or a pale plain wall.
+  function hang(image) {
+    if (hung.image === image) return;
+    gl.deleteTexture(hung.picture);
+    hung.picture = texture(image ?? new ImageData(new Uint8ClampedArray([222, 219, 213, 255]), 1, 1), gl.SRGB8_ALPHA8);
+    hung.image = image;
+  }
 
   function exposeTo(width, height) {
     if (negative.width === width && negative.height === height) return;
@@ -237,9 +268,9 @@ export function createPhotographer() {
     return kept;
   }
 
-  function placeArtwork(slot, image, fit, paper, { width, height }) {
+  function placeArtwork(slot, image, fit, paper, { width, height, fabric }) {
     if (slot.key?.image === image && slot.key.fit === fit && slot.key.paper === paper) return;
-    const { canvas: drawn, average } = sheet(image, slot.ratio, fit, paper);
+    const { canvas: drawn, average } = sheet(image, slot.ratio, fit, paper, fabric);
     const artwork = texture(drawn, gl.SRGB8_ALPHA8);
     if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     gl.useProgram(place.made);
@@ -259,10 +290,12 @@ export function createPhotographer() {
    * Takes the picture. The returned canvas is reused, so copy or save it before the next call.
    *
    * @param {object} view the loaded renders and `meta` of one scene
+   *   On a scene made of cloth, `paper` is the colour of the cloth.
    * @param {{width: number, height: number, images: CanvasImageSource[], fit: "fill" | "all",
-   *   paper: string, wall: string | null, look: string, brightness: number, warmth: number}} options
+   *   paper: string, wall: string | null, backdrop?: {image: TexImageSource | null, shadow: boolean,
+   *   fixed?: boolean}, look: string, brightness: number, warmth: number}} options
    */
-  function take(view, { width, height, images, fit, paper, wall, look, brightness, warmth }) {
+  function take(view, { width, height, images, fit, paper, wall, backdrop, look, brightness, warmth }) {
     const { slots, textures } = load(view);
     gl.activeTexture(gl.TEXTURE0);
     slots.forEach((slot, index) => placeArtwork(slot, images[index % images.length], fit, paper, view.meta));
@@ -275,6 +308,7 @@ export function createPhotographer() {
     gl.useProgram(photo.made);
     gl.bindVertexArray(empty);
     const u = photo.uniforms;
+    if (view.meta.cutout) hang(backdrop?.image ?? null);
     const placed = [0, 1, 2].map((index) => (slots[index] ?? slots[0]).placed);
     ["white", "black", "masks", "wall", "placed0", "placed1", "placed2"].forEach((name, unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -284,7 +318,21 @@ export function createPhotographer() {
     const crop = centreCrop(view.meta.width, view.meta.height, width / height);
     gl.uniform4f(u.crop, crop.x, crop.y, crop.w, crop.h);
     gl.uniform3f(u.average, ...[0, 1, 2].map((c) => slots.reduce((sum, slot) => sum + slot.average[c], 0) / slots.length));
-    const tint = wall ? [1, 3, 5].map((at) => linear(parseInt(wall.slice(at, at + 2), 16) / 255)) : [1, 1, 1];
+    // A backdrop fills the finished picture. One that belongs to the photo stays where it was.
+    const picture = backdrop?.image;
+    let spread = [0, 0, 1, 1];
+    if (picture && !backdrop.fixed) {
+      const from = centreCrop(picture.naturalWidth || picture.width, picture.naturalHeight || picture.height, width / height);
+      spread = [from.x - (crop.x / crop.w) * from.w, from.y - (crop.y / crop.h) * from.h, from.w / crop.w, from.h / crop.h];
+    }
+    gl.activeTexture(gl.TEXTURE7);
+    gl.bindTexture(gl.TEXTURE_2D, view.meta.cutout ? hung.picture : textures[0]);
+    gl.uniform1i(u.backdrop, 7);
+    gl.uniform4f(u.spread, ...spread);
+    gl.uniform1f(u.cutout, view.meta.cutout ? 1 : 0);
+    gl.uniform1f(u.exposure, view.meta.exposure ?? 1);
+    gl.uniform1f(u.shadowOn, backdrop?.shadow ? 1 : 0);
+    const tint = wall ? linearHex(wall) : [1, 1, 1];
     gl.uniform3f(u.tint, ...tint);
     gl.uniform1f(u.wallOn, wall && view.wall ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

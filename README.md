@@ -52,11 +52,12 @@ These sizes match each scene and give the sharpest result.
 | Framed posters | Left and right 1400 × 2100 px, middle 2100 × 1400 px |
 | Street poster | 1400 × 2100 px |
 | Book cover | 1400 × 2100 px |
+| T-shirt | 2400 × 3200 px, with a transparent background |
 | Business cards | 2100 × 1200 px each |
 | Mug | 2000 × 2000 px |
 | Shop sign | 2000 × 2000 px |
 
-Other shapes work too. **Fill the space** crops the edges, and **Show all of it** leaves white around the image.
+Other shapes work too. **Fill the space** crops the edges, and **Show all of it** leaves white around the image. On a T-shirt, see-through parts of your design show the shirt instead of white.
 
 ### Theme
 
@@ -69,22 +70,24 @@ Drag the divider to resize the picture and the settings, or focus it and use the
 ### Choices
 
 - **Colour grades:** Golden hour, Clean studio, Faded film, Moody, and Black and white.
+- **Shirt colour:** white, black, grey, navy, forest green, red, sand or any colour you like.
+- **Background:** behind the T-shirt, choose concrete, plaster, brick, white brick, wood or a plain colour, or add your own photo.
 - **Wall colour:** on every indoor scene with a painted wall, and on the shop sign.
 - **Download sizes:** landscape 2400 × 1600, square 2000 × 2000, portrait 1600 × 2000 and story 1080 × 1920.
 
 ## More scenes and custom images
 
-Every scene is modelled, lit and rendered in Blender, and more are coming. Want your own product or scene? You can [ask for a custom Blender image](https://robert-showcase.vercel.app/#contact), for a fee.
+Nearly every scene is modelled, lit and rendered in Blender, and more are coming. Want your own product or scene? You can [ask for a custom Blender image](https://robert-showcase.vercel.app/#contact), for a fee.
 
 ## How the photos work
 
-The scenes were modelled and lit in Blender. Each one was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
+The scenes were modelled and lit in Blender, apart from the T-shirt, which is a real photo separated into the same layers. Each render was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
 
 ```
 picture = black + artwork × (white − black)
 ```
 
-is the picture that render would have given with your artwork in it, including its real shadows, folds and reflections. A WebGL shader does that sum in the browser, then adds the glow, contrast, colour grade and grain.
+is the picture that render would have given with your artwork in it, including its real shadows, folds and reflections. On a T-shirt the whole shirt is that surface, so its colour can change along with the print. A WebGL shader does that sum in the browser, then adds the glow, contrast, colour grade and grain.
 
 The page shows a light preview of each scene and only fetches the full-size renders for a download.
 
