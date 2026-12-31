@@ -1,6 +1,6 @@
 // The shirt itself: loads the model, lights it, prints pictures on it and says what is under the pointer.
-import * as THREE from "three";
-import { GLTFLoader } from "./three/GLTFLoader.js";
+import * as THREE from "./three/three.min.js";
+import { unpack } from "./model.js";
 import { clamp, createFinder, facing, measure, toRight } from "./place.js";
 
 export const mostPrints = 8;
@@ -139,22 +139,49 @@ function studioLight(renderer) {
   return light;
 }
 
-/** Draws the shirt in `model`, the bytes of shirt.glb, on `canvas`. Throws when the browser has no WebGL. */
-export async function createShirt(canvas, model) {
+/** One of the two pictures of the cloth: its small folds, or where little light comes. */
+async function clothPicture(bytes) {
+  const image = await createImageBitmap(new Blob([bytes], { type: "image/webp" }), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  const texture = new THREE.Texture(image);
+  texture.flipY = false;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** Makes something to draw from one mesh of the model. */
+function build({ name, index, position, normal, folds }, material) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setIndex(new THREE.BufferAttribute(index, 1));
+  geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute("normal", new THREE.BufferAttribute(normal, 3));
+  if (folds) geometry.setAttribute("uv", new THREE.BufferAttribute(folds, 2));
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name;
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
+
+/** Draws the shirt in `bytes`, which are shirt.bin, on `canvas`. Throws when the browser has no WebGL. */
+export async function createShirt(canvas, bytes) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setClearColor(0, 0);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  const file = await new GLTFLoader().parseAsync(model, "");
-  const mesh = file.scene.getObjectByName("Shirt");
-  const shirt = mesh.userData;
+  const { meshes, shirt, pictures } = await unpack(bytes);
+  const [normalMap, aoMap] = await Promise.all(pictures.map(clothPicture));
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide, normalMap, aoMap });
+  // The folds are drawn with their green pointing down.
+  material.normalScale.set(1, -1);
+  const model = new THREE.Group();
+  const mesh = build(meshes[0], material);
+  const label = build(meshes[1], new THREE.MeshStandardMaterial({ color: new THREE.Color(0.8, 0.78, 0.72), roughness: 0.9, side: THREE.DoubleSide }));
+  model.add(mesh, label);
   const { geometry } = mesh;
-  geometry.setAttribute("cloth", geometry.attributes.uv1);
-  geometry.setAttribute("sleeve", geometry.attributes.uv2);
-  geometry.deleteAttribute("uv1");
-  geometry.deleteAttribute("uv2");
-  const { cloth, sleeve } = geometry.attributes;
+  const cloth = new THREE.BufferAttribute(meshes[0].cloth, 2);
+  const sleeve = new THREE.BufferAttribute(meshes[0].sleeve, 2);
+  geometry.setAttribute("cloth", cloth);
+  geometry.setAttribute("sleeve", sleeve);
   const corners = geometry.index.array;
 
   // Each half of a sleeve carries on from the front or the back. Keep the middle of that part with it.
@@ -183,8 +210,6 @@ export async function createShirt(canvas, model) {
   };
   for (let i = 0; i < mostPrints; i++) uniforms[`picture${i}`] = { value: blank };
 
-  const { material } = mesh;
-  material.aoMapIntensity = 1;
   material.shadowSide = THREE.DoubleSide;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -212,11 +237,10 @@ export async function createShirt(canvas, model) {
   key.shadow.radius = 5;
   scene.add(key);
   const table = new THREE.Group();
-  const box = new THREE.Box3().setFromObject(file.scene);
+  const box = new THREE.Box3().setFromObject(model);
   const middle = box.getCenter(new THREE.Vector3());
-  file.scene.position.set(0, -middle.y, -middle.z);
-  file.scene.traverse((part) => part.isMesh && (part.castShadow = part.receiveShadow = true));
-  table.add(file.scene);
+  model.position.set(0, -middle.y, -middle.z);
+  table.add(model);
   scene.add(table);
   const size = box.getSize(new THREE.Vector3());
   const camera = new THREE.PerspectiveCamera(22, 1, 0.1, 20);

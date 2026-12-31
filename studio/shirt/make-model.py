@@ -835,7 +835,7 @@ soft = shade
 for _ in range(2):
     soft = (soft + np.roll(soft, 1, 0) + np.roll(soft, -1, 0) + np.roll(soft, 1, 1) + np.roll(soft, -1, 1)) / 5
 soft = np.repeat(np.clip(soft, 0, 1)[:, :, None], 3, 2)
-images = [picture("normal", tangent * 0.5 + 0.5, 88), picture("occlusion", soft, 82)]
+images = [picture("normal", tangent * 0.5 + 0.5, 75), picture("occlusion", soft, 75)]
 
 
 # ---------------------------------------------------------------- write the file

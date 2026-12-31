@@ -666,7 +666,7 @@ $("#samples").append(
   ...Object.entries(samples).map(([title, [file]]) => {
     const button = Object.assign(document.createElement("button"), { type: "button", className: "sample" });
     button.setAttribute("aria-label", `Use the ${title.toLowerCase()} sample`);
-    button.append(Object.assign(new Image(), { src: `../samples/${file}.webp`, alt: "" }));
+    button.append(Object.assign(new Image(), { src: `../samples/${file}-small.webp`, alt: "" }));
     button.addEventListener("click", () => void addSample(title));
     return button;
   }),
@@ -731,7 +731,8 @@ addEventListener("paste", (event) => {
 });
 
 async function loadModel() {
-  const answer = await fetch(new URL("shirt.glb", import.meta.url));
+  // The page itself has already asked for it, before any script was here.
+  const answer = await shirtModel;
   if (!answer.ok) throw new Error(`The shirt model answered ${answer.status}`);
   return answer.arrayBuffer();
 }
@@ -750,7 +751,6 @@ if (!document.createElement("canvas").getContext("webgl2"))
   fail("This browser cannot show the shirt in 3D. Try a current version of Chrome, Edge, Firefox or Safari, or use the photo scenes.");
 else
   try {
-    // Both start at once. A preload link in the page would make Safari download the model twice.
     const [{ createShirt }, model] = await Promise.all([import("./cloth.js"), loadModel()]);
     cloth = await createShirt(canvas, model);
     canvas.addEventListener("webglcontextrestored", refresh);

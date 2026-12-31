@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { createFinder, fitWithin, measure, onCloth, onPicture, presetFor, pull, settle, sideShown, tidyAngle, wrap } from "../studio/shirt/place.js";
+import { fold, unfold, unpack } from "../studio/shirt/model.js";
+import { pack, readGlb } from "../studio/shirt/pack-model.js";
 
 const near = (a, b, within = 1e-9) => assert.ok(Math.abs(a - b) <= within, `${a} is not ${b}`);
 const shirt = { side: 0.26, hem: -0.74, neckFront: -0.1, neckBack: -0.03, sleeves: { left: { cuff: -0.22, top: 0 }, right: { cuff: -0.22, top: 0 } } };
@@ -179,4 +181,45 @@ test("the shirt model is light, and prints lie on it at true size and the right 
   assert.ok(at(0.05) > 0.8 && at(0.95) < 1.2, `stretch from ${at(0.05)} to ${at(0.95)}`);
   const { side } = gltf.nodes[0].extras;
   assert.ok(side > 0.2 && side < 0.35);
+});
+
+test("a direction keeps pointing the same way when it is folded and unfolded", () => {
+  for (const way of [[0, 0, 1], [0, 0, -1], [1, 0, 0], [0, -1, 0], [0.6, 0, -0.8], [-0.48, 0.64, -0.6]]) {
+    const back = unfold(...fold(way));
+    assert.ok(way.reduce((sum, v, i) => sum + v * back[i], 0) > 0.99999, String(way));
+  }
+});
+
+test("the packed shirt is small, up to date, and the same shirt", { skip: !existsSync(file) }, async () => {
+  const packed = readFileSync(new URL("../studio/shirt/shirt.bin", import.meta.url));
+  assert.ok(packed.length < 300_000, `${packed.length} bytes`);
+  const wanted = readGlb(readFileSync(file));
+  const open = (data) => unpack(data.buffer.slice(data.byteOffset, data.byteOffset + data.length));
+  const found = await open(packed);
+  // If this fails, run pack-model.js. Node versions may compress differently, so what is inside is compared.
+  assert.deepEqual(found, await open(pack(wanted)));
+  assert.deepEqual(found.shirt, wanted.shirt);
+  found.pictures.forEach((picture, i) => assert.ok(wanted.pictures[i].equals(Buffer.from(picture))));
+
+  // The packed corners come in another order, so follow every triangle to its place on both sides.
+  const wide = { position: 3, normal: 3, folds: 2, cloth: 2, sleeve: 2 };
+  const most = { position: 0.00003, normal: 0.002, folds: 0.00004, cloth: 0.000012, sleeve: 0.000012 };
+  for (const [i, mesh] of found.meshes.entries()) {
+    const old = wanted.meshes[i];
+    assert.equal(mesh.index.length, old.index.length);
+    const square = (list, corner) => [0, 1, 2].map((k) => Math.floor(list.position[corner * 3 + k] * 500));
+    const squares = new Map();
+    for (let corner = 0; corner < old.position.length / 3; corner++) {
+      const key = square(old, corner).join();
+      if (squares.has(key)) squares.get(key).push(corner);
+      else squares.set(key, [corner]);
+    }
+    const around = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => [x, y, z])));
+    const same = (a, b) => Object.keys(wide).every((key) => !mesh[key] || Array.from({ length: wide[key] }, (_, k) => Math.abs(mesh[key][a * wide[key] + k] - old[key][b * wide[key] + k])).every((gap) => gap < most[key]));
+    for (let corner = 0; corner < mesh.position.length / 3; corner++) {
+      const [x, y, z] = square(mesh, corner);
+      const nearby = around.flatMap(([i, j, k]) => squares.get([x + i, y + j, z + k].join()) ?? []);
+      assert.ok(nearby.some((other) => same(corner, other)), `${mesh.name}, corner ${corner}`);
+    }
+  }
 });
