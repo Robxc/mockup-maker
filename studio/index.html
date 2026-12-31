@@ -16,6 +16,22 @@ try {
 } catch {}
 </script>
 <link rel="stylesheet" href="studio.css">
+<script>
+// Asks for the first scene at once. A preload link would do the same, but Safari then downloads it twice.
+var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
+</script>
+<link rel="preload" as="image" href="scenes/laptop/wide-small-white.webp" fetchpriority="high">
+<link rel="preload" as="image" href="scenes/laptop/wide-small-black.webp" fetchpriority="high">
+<link rel="preload" as="image" href="scenes/laptop/wide-small-masks.webp" fetchpriority="high">
+<link rel="preload" as="image" href="scenes/laptop/wide-small-wall.webp" fetchpriority="high">
+<link rel="preload" as="image" href="samples/website.webp" fetchpriority="high">
+<link rel="modulepreload" href="colour.js">
+<link rel="modulepreload" href="looks.js">
+<link rel="modulepreload" href="photo.js">
+<link rel="modulepreload" href="mesh.js">
+<link rel="modulepreload" href="panels.js">
+<link rel="modulepreload" href="theme.js">
+<link rel="modulepreload" href="scenes.js">
 <script type="module" src="studio.js"></script>
 </head>
 <body>

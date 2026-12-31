@@ -1,6 +1,9 @@
+import { unpackPoints } from "./mesh.js";
+
 // The photographed scenes. `slots` is how many images each one holds, and
 // `sizes` gives the best size in pixels for each, in the same order. Scenes with `cloth`
-// can be dyed any colour, and start with that one. `wall` is the colour a plain wall starts in.
+// can be dyed any colour, and start with that one. `tint` marks a wall that can be coloured,
+// and `wall` is the colour it starts in.
 // Scenes with `back` show the back of the shirt in the second place.
 export const scenes = {
   laptop: { label: "Laptop", tint: true, slots: 1, sizes: [["Screen", 1920, 1200]], fit: "fill", samples: ["samples/website.webp"] },
@@ -64,6 +67,21 @@ export function openOnce(address) {
   return kept.get(address);
 }
 
+/** Loads a sample design. The page shows the T-shirt prints small, so there it uses lighter copies. */
+export const openSample = (address, small = false) => openOnce(small ? address.replace(/^(samples\/tee-\w+)\.webp$/, "$1-medium.webp") : address);
+
+// The page asks for the first scene's file before this code has arrived. See index.html.
+function openFile(address) {
+  const early = globalThis.early?.[address];
+  if (early) delete globalThis.early[address];
+  return early ?? fetch(address);
+}
+
+const ready = new Set();
+
+/** Whether a scene can be shown at once. */
+export const isReady = (id, framing, small = false) => ready.has(`${id}/${framing}${small ? "-small" : ""}`);
+
 /**
  * Loads the renders for a scene, from the wide or the tall camera. The small ones are
  * far lighter and sharp enough for the page; downloads use the full ones.
@@ -72,12 +90,11 @@ export function openScene(id, framing, small = false) {
   const key = `${id}/${framing}${small ? "-small" : ""}`;
   if (!kept.has(key)) {
     const at = (name) => openImage(`scenes/${key}-${name}.webp`);
-    const loading = fetch(`scenes/${id}/${framing}.json`)
-      .then((answer) => (answer.ok ? answer.json() : Promise.reject(new Error(`${key} is missing`))))
-      .then(async (meta) => {
-        const [white, black, masks, wall] = await Promise.all([at("white"), at("black"), at("masks"), meta.wall ? at("wall") : null]);
-        return { meta: { ...meta, width: white.naturalWidth, height: white.naturalHeight }, white, black, masks, wall };
-      });
+    const file = openFile(`scenes/${id}/${framing}.json`).then((answer) => (answer.ok ? answer.json() : Promise.reject(new Error(`${key} is missing`))));
+    const loading = Promise.all([file, at("white"), at("black"), at("masks"), scenes[id].tint ? at("wall") : null]).then(([meta, white, black, masks, wall]) => {
+      ready.add(key);
+      return { meta: { ...meta, slots: meta.slots.map((slot) => (slot.points ? slot : unpackPoints(slot))), width: white.naturalWidth, height: white.naturalHeight }, white, black, masks, wall };
+    });
     kept.set(key, loading.catch((error) => (kept.delete(key), Promise.reject(error))));
   }
   return kept.get(key);

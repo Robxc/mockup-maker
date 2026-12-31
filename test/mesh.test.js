@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildMesh, centreCrop } from "../studio/mesh.js";
+import { buildMesh, centreCrop, packPoints, unpackPoints } from "../studio/mesh.js";
 
 const grid = (cols, rows) => ({
   cols,
@@ -29,4 +29,12 @@ test("a crop is centred, has the wanted shape and stays inside", () => {
     assert.ok(crop.w <= 1 && crop.h <= 1 && Math.max(crop.w, crop.h) === 1);
     assert.ok(Math.abs(crop.x * 2 + crop.w - 1) < 1e-9);
   }
+});
+
+test("points come back exactly after packing", () => {
+  const points = Array.from({ length: 12 }, (_, i) => [Math.round((0.1 + (i % 4) * 0.21 + Math.sin(i) * 0.01) * 1e5) / 1e5, Math.round((-0.02 + Math.floor(i / 4) * 0.33) * 1e5) / 1e5]);
+  const slot = { ratio: 1.5, cols: 3, rows: 2, points };
+  const packed = packPoints(slot);
+  assert.equal(packed.points, undefined);
+  assert.deepEqual(unpackPoints(packed), slot);
 });

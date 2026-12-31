@@ -100,6 +100,7 @@ The page shows a light preview of each scene and only fetches the full-size rend
 | File | What it does |
 | --- | --- |
 | [`studio/scenes.js`](studio/scenes.js) | The list of scenes, their image sizes, and loading |
+| [`studio/pack-scenes.js`](studio/pack-scenes.js) | Makes the files of a new scene small. Run it with Node after adding one |
 | [`studio/looks.js`](studio/looks.js) | The colour grades |
 | [`studio/photo.js`](studio/photo.js) | Puts the artwork into the photo and grades it |
 | [`studio/theme.js`](studio/theme.js) | Dark and light looks, and the accent colour |

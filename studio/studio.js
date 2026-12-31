@@ -3,7 +3,7 @@ import { looks } from "./looks.js";
 import { createPhotographer } from "./photo.js";
 import { createPanels } from "./panels.js";
 import { createTheme } from "./theme.js";
-import { backdrops, openBackdrop, openImage, openOnce, openScene, scenes } from "./scenes.js";
+import { backdrops, isReady, openBackdrop, openImage, openSample, openScene, scenes } from "./scenes.js";
 
 const $ = (selector) => document.querySelector(selector);
 const panel = $("#panel");
@@ -62,7 +62,7 @@ async function photograph(width, height, small = false) {
   const framing = width > height ? "wide" : "tall";
   const [view, samples, backdrop] = await Promise.all([
     openScene(id, framing, small),
-    own.length ? null : Promise.all(samplesFor(id).map(openOnce)),
+    own.length ? null : Promise.all(samplesFor(id).map((address) => openSample(address, small))),
     behind(id, framing, small),
   ]);
   return photographer.take(view, { width, height, images: samples ?? designs(), backdrop, ...settings() });
@@ -83,9 +83,9 @@ function refresh() {
     const turn = ++latest;
     const [width, height] = size();
     const { small, longest } = detail(width, height);
-    const scale = Math.min(1, longest / Math.max(width, height));
     const slow = setTimeout(() => stage.setAttribute("aria-busy", "true"), 150);
-    try {
+    const show = async (small, longest) => {
+      const scale = Math.min(1, longest / Math.max(width, height));
       const picture = await photograph(Math.round(width * scale), Math.round(height * scale), small);
       // Someone who has already picked another scene should not see this one flash by.
       if (turn !== latest) return;
@@ -93,6 +93,14 @@ function refresh() {
       preview.height = picture.height;
       preview.getContext("2d").drawImage(picture, 0, 0);
       preview.setAttribute("aria-label", `${scenes[scene()].label} mockup preview`);
+      clearTimeout(slow);
+      stage.removeAttribute("aria-busy");
+    };
+    try {
+      // On a big screen the light renders fill in until the full ones have arrived.
+      if (!small && !isReady(scene(), width > height ? "wide" : "tall")) await show(true, 1200);
+      if (turn === latest) await show(small, longest);
+      if (turn !== latest) return;
       clearTimeout(grading);
       grading = setTimeout(showGrades, 120, turn);
     } catch {
@@ -236,7 +244,7 @@ async function showGrades(turn) {
   const framing = width > height ? "wide" : "tall";
   const [view, samples, backdrop] = await Promise.all([
     openScene(id, framing, true),
-    own.length ? null : Promise.all(samplesFor(id).map(openOnce)),
+    own.length ? null : Promise.all(samplesFor(id).map((address) => openSample(address, true))),
     behind(id, framing, true),
   ]);
   if (turn !== latest) return;
@@ -282,11 +290,11 @@ function addChoices(place, name, choices, picture) {
     }),
   );
 }
-addChoices($("#scenes"), "scene", scenes, (key) => `<img src="scenes/${key}/thumb.webp" width="240" height="240" alt="">`);
+addChoices($("#scenes"), "scene", scenes, (key) => `<img src="scenes/${key}/thumb.webp" width="160" height="160" alt="" fetchpriority="low">`);
 addChoices($("#looks"), "look", looks, (key) => `<canvas data-look="${key}" width="144" height="108" aria-hidden="true"></canvas>`);
 
 addChoices($("#backdrops"), "backdrop", backdrops, (key) =>
-  key === "plain" ? `<i class="plain" aria-hidden="true"></i>` : `<img src="backdrops/${key}-thumb.webp" width="144" height="108" alt="">`,
+  key === "plain" ? `<i class="plain" aria-hidden="true"></i>` : `<img src="backdrops/${key}-thumb.webp" width="144" height="108" alt="" loading="lazy">`,
 );
 
 const backdropFile = $("#backdrop-file");

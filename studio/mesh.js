@@ -29,6 +29,35 @@ export function buildMesh({ cols, rows, points }, spill = 0.5) {
   return { vertices: new Float32Array(vertices), indices: new Uint32Array(indices) };
 }
 
+// Points are kept to five decimals, which is finer than a pixel.
+const fine = 1e5;
+
+// Where a point should be if the grid went on evenly: next to its left, upper and upper left neighbours.
+function expected(list, at, across) {
+  const left = at % across ? list[at - 1] : null;
+  const up = at >= across ? list[at - across] : null;
+  return left === null ? (up ?? 0) : up === null ? left : left + up - list[at - across - 1];
+}
+
+/** Turns a slot's `points` into small whole numbers, `across` and `down`. See pack-scenes.js. */
+export function packPoints({ points, ...slot }) {
+  const [across, down] = [0, 1].map((k) => {
+    const whole = points.map((point) => Math.round(point[k] * fine));
+    return whole.map((value, at) => value - expected(whole, at, slot.cols + 1));
+  });
+  return { ...slot, across, down };
+}
+
+/** Gives a slot its `points` back. */
+export function unpackPoints({ across, down, ...slot }) {
+  const [x, y] = [across, down].map((list) => {
+    const whole = [];
+    list.forEach((value, at) => whole.push(value + expected(whole, at, slot.cols + 1)));
+    return whole;
+  });
+  return { ...slot, points: x.map((value, at) => [value / fine, y[at] / fine]) };
+}
+
 /** The largest centred part of a picture that has the wanted shape, from 0 to 1. */
 export function centreCrop(width, height, ratio) {
   const w = Math.min(1, (height * ratio) / width);
