@@ -56,6 +56,9 @@
 /* Size starts at the left, so it has no mark in the middle. */
 #size-dial { background: linear-gradient(90deg, var(--mark) var(--to), var(--track) var(--to)) center / 100% 6px no-repeat; }
 
+/* The tall padding makes the link easy to tap without moving anything. */
+#status a { padding: 12px 6px; color: var(--text); font-weight: 650; }
+
 @media (prefers-reduced-motion: reduce) {
   #shirt { transition: none; }
 }

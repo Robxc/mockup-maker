@@ -546,6 +546,13 @@ function keep(blob, name) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
 
+let clip = null;
+/** Recording takes longer than a browser remembers a tap, so it may question or refuse the download. A link saves the clip by hand. */
+function offerClip() {
+  const link = Object.assign(document.createElement("a"), { href: clip.address, download: clip.name, textContent: "Save it again" });
+  status.append(" ", link);
+}
+
 async function savePicture() {
   const [width, height] = size();
   const sheet = Object.assign(document.createElement("canvas"), { width, height });
@@ -622,26 +629,31 @@ async function record(type, width, height) {
   if (hidden) return "The clip stopped because this page was hidden. Keep it open for six seconds and try again.";
   if (parts.reduce((sum, part) => sum + part.size, 0) < 5000) return null;
   const kind = type.includes("mp4") ? "mp4" : "webm";
-  keep(new Blob(parts, { type: type.split(";")[0] }), `t-shirt-turning-${width}x${height}.${kind}`);
-  return `Downloaded as ${kind === "mp4" ? "MP4" : "WebM"}, ${width} × ${height}.${backdrop() === "none" ? " Clips cannot be see-through, so the backdrop is dark." : ""}`;
+  const film = new Blob(parts, { type: type.split(";")[0] });
+  if (clip) URL.revokeObjectURL(clip.address);
+  clip = { address: URL.createObjectURL(film), name: `t-shirt-turning-${width}x${height}.${kind}`, fresh: true };
+  keep(film, clip.name);
+  return `Your clip is ready as ${kind === "mp4" ? "MP4" : "WebM"}, ${width} × ${height}.${backdrop() === "none" ? " Clips cannot be see-through, so the backdrop is dark." : ""}`;
 }
 
 async function download() {
   if (!cloth || busy) return;
   const button = $("#download");
-  const clip = panel.elements.format.value === "clip";
+  const turning = panel.elements.format.value === "clip";
   spin(false);
   goal = null;
   drift = 0;
   busy = true;
   button.disabled = true;
   for (const grip of document.querySelectorAll(".grip")) grip.hidden = true;
-  say(clip ? "Recording one full turn…" : "Making your picture…");
+  say(turning ? "Recording one full turn…" : "Making your picture…");
   try {
-    say(await (clip ? saveClip() : savePicture()));
+    say(await (turning ? saveClip() : savePicture()));
+    if (clip?.fresh) offerClip();
   } catch {
-    say(clip ? "The clip could not be made. Try again, or save a PNG." : "The picture could not be made. Try a smaller size.");
+    say(turning ? "The clip could not be made. Try again, or save a PNG." : "The picture could not be made. Try a smaller size.");
   } finally {
+    if (clip) clip.fresh = false;
     busy = false;
     button.disabled = false;
     fit();
@@ -718,6 +730,12 @@ addEventListener("paste", (event) => {
   void add(pasted);
 });
 
+async function loadModel() {
+  const answer = await fetch(new URL("shirt.glb", import.meta.url));
+  if (!answer.ok) throw new Error(`The shirt model answered ${answer.status}`);
+  return answer.arrayBuffer();
+}
+
 function fail(words) {
   stage.removeAttribute("aria-busy");
   $("#trouble").hidden = false;
@@ -732,14 +750,17 @@ if (!document.createElement("canvas").getContext("webgl2"))
   fail("This browser cannot show the shirt in 3D. Try a current version of Chrome, Edge, Firefox or Safari, or use the photo scenes.");
 else
   try {
-    const { createShirt } = await import("./cloth.js");
-    cloth = await createShirt(canvas);
+    // Both start at once. A preload link in the page would make Safari download the model twice.
+    const [{ createShirt }, model] = await Promise.all([import("./cloth.js"), loadModel()]);
+    cloth = await createShirt(canvas, model);
     canvas.addEventListener("webglcontextrestored", refresh);
     fit();
     dress();
     await addSample("Sun", true);
     showThumbs();
     showDials();
+    frame(0);
+    await cloth.drawn();
     stage.removeAttribute("aria-busy");
     $("#download").disabled = false;
     if (status.textContent.startsWith("Loading")) say("Add a picture, then drag it on the shirt. Your pictures never leave this device.");

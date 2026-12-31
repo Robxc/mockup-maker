@@ -139,14 +139,14 @@ function studioLight(renderer) {
   return light;
 }
 
-/** Loads the shirt and draws it on `canvas`. Throws when the browser has no WebGL. */
-export async function createShirt(canvas) {
+/** Draws the shirt in `model`, the bytes of shirt.glb, on `canvas`. Throws when the browser has no WebGL. */
+export async function createShirt(canvas, model) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setClearColor(0, 0);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  const file = await new GLTFLoader().loadAsync(new URL("shirt.glb", import.meta.url).href);
+  const file = await new GLTFLoader().parseAsync(model, "");
   const mesh = file.scene.getObjectByName("Shirt");
   const shirt = mesh.userData;
   const { geometry } = mesh;
@@ -349,6 +349,15 @@ export async function createShirt(canvas) {
       if (source) scene.background.colorSpace = THREE.SRGBColorSpace;
     },
     draw: () => renderer.render(scene, camera),
+    /** Waits until the device has really drawn the shirt, which can take a while on a slow one. Gives up after 10 seconds. */
+    async drawn() {
+      const gl = renderer.getContext();
+      const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (!mark) return;
+      gl.flush();
+      for (let tries = 0; tries < 400 && gl.clientWaitSync(mark, 0, 0) === gl.TIMEOUT_EXPIRED; tries++) await new Promise((done) => setTimeout(done, 25));
+      gl.deleteSync(mark);
+    },
     pixelsPerMetre: (height) => height / (2 * slope * away),
     widest: renderer.capabilities.maxTextureSize,
   };
