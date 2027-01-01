@@ -61,6 +61,9 @@ const unprinted = Object.assign(document.createElement("canvas"), { width: 1, he
 const frontOnly = () => Boolean(scenes[scene()].back) && own.length === 1;
 const designs = () => (frontOnly() && panel.elements.back.value === "plain" ? [own[0], unprinted] : own);
 
+// Which picture of the scene to use: wide or tall, with or without a hanger.
+const pose = (id, framing) => (scenes[id].hanger && panel.elements.hanger.value === "show" ? `${framing}-hanger` : framing);
+
 // The picture behind the scene, for the scenes that are cut out.
 function behind(id, framing, small) {
   if (!scenes[id].backdrops) return null;
@@ -73,7 +76,7 @@ async function photograph(width, height, small = false) {
   const id = scene();
   const framing = width > height ? "wide" : "tall";
   const [view, samples, backdrop] = await Promise.all([
-    openScene(id, framing, small),
+    openScene(id, pose(id, framing), small),
     own.length ? null : Promise.all(samplesFor(id).map((address) => openSample(address, small))),
     behind(id, framing, small),
   ]);
@@ -111,7 +114,7 @@ function refresh() {
     const failed = status.classList.contains("stay");
     try {
       // On a big screen the light renders fill in until the full ones have arrived.
-      if (!small && !isReady(scene(), width > height ? "wide" : "tall")) await show(true, 1200);
+      if (!small && !isReady(scene(), pose(scene(), width > height ? "wide" : "tall"))) await show(true, 1200);
       if (turn === latest) await show(small, longest);
       if (turn !== latest) return;
       if (failed) say("");
@@ -167,6 +170,7 @@ function showControls() {
   const { slots: count, sizes, tint, cloth } = scenes[scene()];
   $("#cloth-group").hidden = !cloth;
   $("#back-group").hidden = !frontOnly();
+  $("#hanger-group").hidden = !scenes[scene()].hanger;
   $("#backdrop-group").hidden = !scenes[scene()].backdrops;
   $("#wall-group").hidden = !tint;
   for (const choice of panel.querySelectorAll("[name=backdrop]")) choice.parentElement.hidden = choice.value !== "own" && !scenes[scene()].backdrops?.includes(choice.value);
@@ -261,7 +265,7 @@ async function showGrades(turn) {
   const id = scene();
   const framing = width > height ? "wide" : "tall";
   const [view, samples, backdrop] = await Promise.all([
-    openScene(id, framing, true),
+    openScene(id, pose(id, framing), true),
     own.length ? null : Promise.all(samplesFor(id).map((address) => openSample(address, true))),
     behind(id, framing, true),
   ]);
@@ -384,7 +388,7 @@ function chooseScene() {
 const title = document.title;
 const gallery = createGallery((id) => {
   // A failed load is tried again when the mockup is opened, and reported there.
-  void openScene(id, size()[0] > size()[1] ? "wide" : "tall", true).catch(() => {});
+  void openScene(id, pose(id, size()[0] > size()[1] ? "wide" : "tall"), true).catch(() => {});
   if (!own.length) for (const address of scenes[id].samples) void openSample(address, true).catch(() => {});
 });
 let fromGallery = false;
@@ -425,7 +429,7 @@ function route() {
   panel.elements.scene.value = id;
   chooseScene();
   start();
-  if (!isReady(id, size()[0] > size()[1] ? "wide" : "tall", true)) standIn(id);
+  if (!isReady(id, pose(id, size()[0] > size()[1] ? "wide" : "tall"), true)) standIn(id);
   refresh();
   if (fromGallery) $("#back").focus({ preventScroll: true });
 }

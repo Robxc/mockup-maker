@@ -61,7 +61,7 @@ Other shapes work too. **Fill the space** crops the edges, and **Show all of it*
 
 ### T-shirts
 
-There are four T-shirt photos. One is a real photo of a shirt on a hanger, and it can have any background. Three show the shirt worn by a mannequin: in a studio, in a shop, and from both sides. When a photo shows both sides and you add a single design, the back can stay plain or carry the same design.
+There are five T-shirt mockups. One is a real photo of a shirt on a hanger. One shows the front and the back side by side, and you can show or hide its hangers. Both can have any background. Three show the shirt worn by a mannequin: in a studio, in a shop, and from both sides. When a photo shows both sides and you add a single design, the back can stay plain or carry the same design.
 
 **[T-shirt in 3D](https://robxc.github.io/mockup-maker/studio/shirt/)** lets you turn a shirt round, drag your designs onto the front, back, sides and sleeves, and save a picture or a short clip.
 
@@ -81,7 +81,7 @@ Drag the divider to resize the picture and the settings, or focus it and use the
 
 - **Colour grades:** Golden hour, Clean studio, Faded film, Moody, and Black and white.
 - **Shirt colour:** white, black, grey, navy, forest green, red, sand or any colour you like.
-- **Background:** behind the real T-shirt photo, choose from 18 walls, such as window light, a terrace, palm shade, stone, concrete, brick, green tiles, painted boards, wood slats and blue metal. Or pick a plain colour, or add your own photo.
+- **Background:** behind the T-shirt on a hanger and the front and back pair, choose from 18 walls, such as window light, a terrace, palm shade, stone, concrete, brick, green tiles, painted boards, wood slats and blue metal. Or pick a plain colour, or add your own photo.
 - **Wall colour:** on every indoor scene with a painted wall, and on the shop sign.
 - **Download sizes:** landscape 2400 × 1600, square 2000 × 2000, portrait 1600 × 2000 and story 1080 × 1920.
 
@@ -91,7 +91,7 @@ Nearly every scene is modelled, lit and rendered in Blender, and more are coming
 
 ## How the photos work
 
-The scenes were modelled and lit in Blender, apart from the T-shirt on a hanger, which is a real photo separated into the same layers. Each render was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
+The scenes were modelled and lit in Blender, apart from the T-shirt on a hanger, which is a real photo, and the front and back pair, which was cut out of a picture and hung on Blender hangers. Both are separated into the same layers. Each render was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
 
 ```
 picture = black + artwork × (white − black)

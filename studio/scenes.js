@@ -28,6 +28,7 @@ export const scenes = {
   street: { label: "Street poster", kind: "signs", words: "poster outdoor wall paste advert flyer", slots: 1, sizes: [["Poster", 1400, 2100]], fit: "fill", samples: ["../demo/posters/mango.webp"] },
   frames: { label: "Framed posters", kind: "signs", words: "poster art print gallery wall picture photo", tint: true, slots: 3, sizes: [["Left", 1400, 2100], ["Middle", 2100, 1400], ["Right", 1400, 2100]], fit: "fill", samples: ["lake", "rain", "moth"].map((name) => `../demo/posters/${name}.webp`) },
   tshirt: { label: "T-shirt", kind: "clothing", words: "tee top shirt hanger hanging merch fashion real photo print", tint: true, cloth: "#f3f1ec", backdrops: ["concrete", ...walls], slots: 1, sizes: [["Print", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp"] },
+  "tshirt-pair": { label: "T-shirt, front and back", kind: "clothing", words: "tee top shirt merch fashion both sides pair hanger hanging floating print", tint: true, hanger: true, wall: "#c9ccd1", cloth: "#f3f1ec", back: true, backdrops: ["plain", ...walls], slots: 2, sizes: [["Front", 2400, 3200], ["Back", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp", "samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp", "samples/tee-fish.webp"] },
   "tshirt-mannequin-studio": { label: "Mannequin, studio", kind: "clothing", words: "tshirt t-shirt tee shirt worn model merch fashion print", tint: true, cloth: "#1b1b1d", slots: 1, sizes: [["Print", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp"] },
   "tshirt-mannequin-shop": { label: "Mannequin, shop", kind: "clothing", words: "tshirt t-shirt tee shirt worn model merch fashion store print", cloth: "#f3f1ec", slots: 1, sizes: [["Print", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp"] },
   "tshirt-mannequin-pair": { label: "Mannequin, both sides", kind: "clothing", words: "tshirt t-shirt tee shirt worn model merch fashion front back print", cloth: "#1b1b1d", back: true, slots: 2, sizes: [["Front", 2400, 3200], ["Back", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp", "samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp", "samples/tee-fish.webp"] },
@@ -97,6 +98,9 @@ export const isReady = (id, framing, small = false) => ready.has(`${id}/${framin
  * Loads the renders for a scene, from the wide or the tall camera. The small ones are
  * far lighter and sharp enough for the page; downloads use the full ones.
  */
+/** The pictures a scene has: wide and tall, and the same with a hanger for shirts that can have one. */
+export const framings = (id) => ["wide", "tall"].flatMap((framing) => [framing, ...(scenes[id].hanger ? [`${framing}-hanger`] : [])]);
+
 export function openScene(id, framing, small = false) {
   const key = `${id}/${framing}${small ? "-small" : ""}`;
   if (!kept.has(key)) {

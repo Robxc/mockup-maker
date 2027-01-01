@@ -7,10 +7,10 @@
 // Run it after adding a scene. Files that are packed already stay as they are.
 import { readFileSync, writeFileSync } from "node:fs";
 import { packPoints } from "./mesh.js";
-import { scenes } from "./scenes.js";
+import { framings, scenes } from "./scenes.js";
 
 for (const id of Object.keys(scenes))
-  for (const framing of ["wide", "tall"]) {
+  for (const framing of framings(id)) {
     const file = new URL(`scenes/${id}/${framing}.json`, import.meta.url);
     const meta = JSON.parse(readFileSync(file, "utf8"));
     if (meta.slots.every((slot) => !slot.points)) continue;

@@ -2,11 +2,16 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { entries, matches, sources } from "../studio/gallery.js";
-import { backdrops, kinds, scenes } from "../studio/scenes.js";
+import { backdrops, framings, kinds, scenes } from "../studio/scenes.js";
+
+test("only shirts that can have a hanger have pictures with one", () => {
+  assert.deepEqual(framings("tshirt"), ["wide", "tall"]);
+  assert.deepEqual(framings("tshirt-pair"), ["wide", "wide-hanger", "tall", "tall-hanger"]);
+});
 
 test("the size we ask for has the shape of the place it goes", () => {
   for (const [id, { slots, sizes, cloth, tint }] of Object.entries(scenes))
-    for (const framing of ["wide", "tall"]) {
+    for (const framing of framings(id)) {
       const file = new URL(`../studio/scenes/${id}/${framing}.json`, import.meta.url);
       assert.ok(existsSync(file), `${id} ${framing} is missing`);
       const meta = JSON.parse(readFileSync(file, "utf8"));
