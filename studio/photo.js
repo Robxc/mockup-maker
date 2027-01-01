@@ -1,5 +1,5 @@
 import { looks } from "./looks.js";
-import { buildMesh, centreCrop } from "./mesh.js";
+import { buildMesh, centreCrop, spotGrid } from "./mesh.js";
 
 // Each scene was photographed twice in Blender: once with a white surface where the
 // artwork goes and once with a black one. Light adds up, so for any artwork
@@ -19,9 +19,16 @@ void main() {
 const placeFragment = `#version 300 es
 precision highp float;
 uniform sampler2D artwork;
+uniform float small;
 in vec2 uv;
 out vec4 colour;
-void main() { colour = vec4(texture(artwork, uv).rgb, 1.0); }`;
+void main() {
+  vec4 ink = texture(artwork, uv);
+  // A small print goes over what is there. Its edges were mixed with nothing, so take that out again.
+  vec3 pure = ink.rgb / max(ink.a, 0.0001);
+  pure = mix(pure / 12.92, pow((pure + 0.055) / 1.055, vec3(2.4)), step(0.04045, pure));
+  colour = small > 0.5 ? vec4(pure * ink.a, ink.a) : vec4(ink.rgb, 1.0);
+}`;
 
 const photoVertex = `#version 300 es
 uniform vec4 crop;
@@ -37,7 +44,7 @@ precision highp float;
 uniform sampler2D white, black, masks, wall, placed0, placed1, placed2, backdrop;
 uniform vec3 average, tint;
 uniform vec4 spread;
-uniform float wallOn, cutout, shadow, exposure, folds, evenLight;
+uniform float wallOn, cutout, shadow, exposure, folds, evenLight, pale;
 in vec2 uv;
 out vec4 colour;
 
@@ -51,7 +58,11 @@ void main() {
   vec3 given = max(texture(white, uv).rgb - dark, 0.0);
   // Cloth is lighter and darker than its own average where it folds. This moves it closer or further away.
   float fold = clamp(given.g / max(covered, 0.02) / evenLight, 0.05, 2.0);
-  given *= mix(1.0, pow(fold, folds - 1.0), min(covered, 1.0));
+  // White cloth is nearly as light as a picture can be, which hides its folds. Like a photographer would,
+  // give white a little less light and its folds more depth, and leave the colours of a print alone.
+  float whiteness = pale * smoothstep(0.55, 0.85, dot(art, vec3(0.2126, 0.7152, 0.0722)));
+  float depth = folds * (1.0 + 0.3 * whiteness);
+  given *= mix(1.0, pow(fold, depth - 1.0) * (1.0 - 0.12 * whiteness), min(covered, 1.0));
   vec3 lit = dark + art * given;
   vec2 behind = texture(wall, uv).rg;
   if (cutout > 0.5) {
@@ -166,24 +177,34 @@ function evenLight({ white, masks }) {
   return count ? sum / count : 1;
 }
 
+// A small print has empty room around it, so its edge is drawn softly and not cut off.
+const roomy = 1.12;
+
+const share = (value, from, to) => Math.min(Math.max((value - from) / (to - from), 0), 1);
+
+/** How much a shirt needs its white calmed: 1 for white cloth in bright even light, 0 for coloured cloth or a photo with deep shadows. */
+const paleness = ([red, green, blue], light) => share(0.2126 * red + 0.7152 * green + 0.0722 * blue, 0.55, 0.85) * share(light, 0.5, 0.8);
+
 const linearHex = (hex) => [1, 3, 5].map((at) => linear(parseInt(hex.slice(at, at + 2), 16) / 255));
 
 /**
  * Draws an artwork onto a sheet with the slot's shape, filling it or shown whole. On cloth
  * the sheet is the cloth's own colour, so see-through parts of the artwork stay unprinted.
+ * Without `paper` the sheet itself is see-through.
  */
-function sheet(image, ratio, fit, paper, cloth) {
-  const long = 2048;
+function sheet(image, ratio, fit, paper, cloth, long = 2048) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(ratio >= 1 ? long : long * ratio);
   canvas.height = Math.round(ratio >= 1 ? long / ratio : long);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.fillStyle = paper;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (paper) {
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   ctx.imageSmoothingQuality = "high";
   const iw = image.naturalWidth || image.width || 1000;
   const ih = image.naturalHeight || image.height || 1000;
-  const pad = fit === "all" && !cloth ? 0.86 : 1;
+  const pad = !paper ? 1 / roomy : fit === "all" && !cloth ? 0.86 : 1;
   const scale = Math[fit === "all" ? "min" : "max"](canvas.width / iw, canvas.height / ih) * pad;
   // Taller pages keep their top, where a website's header is.
   const top = fit === "fill" && ih / iw > canvas.height / canvas.width && ratio > 1.3;
@@ -194,7 +215,7 @@ function sheet(image, ratio, fit, paper, cloth) {
     ctx.clip();
   }
   ctx.drawImage(image, (canvas.width - iw * scale) / 2, top ? 0 : (canvas.height - ih * scale) / 2, iw * scale, ih * scale);
-  if (cloth) return { canvas, average: linearHex(paper) };
+  if (cloth) return { canvas, average: paper && linearHex(paper) };
   const dot = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   dot.drawImage(canvas, 0, 0, 1, 1);
   const average = [...dot.getImageData(0, 0, 1, 1).data].slice(0, 3).map((value) => linear(value / 255));
@@ -250,6 +271,21 @@ export function createPhotographer() {
     return made;
   }
 
+  function shapeOf(grid) {
+    const { vertices, indices } = buildMesh(grid);
+    const shape = gl.createVertexArray();
+    gl.bindVertexArray(shape);
+    const buffers = [gl.createBuffer(), gl.createBuffer()];
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[1]);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    return { shape, buffers, count: indices.length };
+  }
+
   function load(view) {
     if (kept?.view === view) return kept;
     kept?.textures.forEach((item) => gl.deleteTexture(item));
@@ -261,17 +297,7 @@ export function createPhotographer() {
     });
     const { width, height } = view.meta;
     const slots = view.meta.slots.map((slot) => {
-      const { vertices, indices } = buildMesh(slot);
-      const shape = gl.createVertexArray();
-      gl.bindVertexArray(shape);
-      const buffers = [gl.createBuffer(), gl.createBuffer()];
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]);
-      gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(0);
-      gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers[1]);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-      gl.bindVertexArray(null);
+      const { shape, buffers, count } = shapeOf(slot);
       const placed = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, placed);
       gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(width, height))) + 1, gl.SRGB8_ALPHA8, width, height);
@@ -281,7 +307,7 @@ export function createPhotographer() {
       const frame = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, placed, 0);
-      return { ratio: slot.ratio, shape, buffers, count: indices.length, placed, frame, key: null, average: [1, 1, 1] };
+      return { grid: slot, ratio: slot.ratio, shape, buffers, count, placed, frame, key: null, average: [1, 1, 1] };
     });
     const colours = [view.white, view.black].map((image) => texture(image, gl.SRGB8_ALPHA8));
     const plain = [view.masks, view.wall ?? new ImageData(1, 1)].map((image) => texture(image, gl.RGBA8));
@@ -289,9 +315,28 @@ export function createPhotographer() {
     return kept;
   }
 
-  function placeArtwork(slot, image, fit, paper, { width, height, fabric }) {
-    if (slot.key?.image === image && slot.key.fit === fit && slot.key.paper === paper) return;
-    const { canvas: drawn, average } = sheet(image, slot.ratio, fit, paper, fabric);
+  // Draws a small print over what is on the cloth already.
+  function placeSmall(grid, { image, spot }) {
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    const artwork = texture(sheet(image, 1, "all", null, true, 1024).canvas, gl.RGBA8);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    const { shape, buffers, count } = shapeOf(spotGrid(grid, { ...spot, w: spot.w * roomy }));
+    gl.uniform1f(place.uniforms.small, 1);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindVertexArray(shape);
+    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
+    gl.disable(gl.BLEND);
+    gl.deleteTexture(artwork);
+    gl.deleteVertexArray(shape);
+    buffers.forEach((buffer) => gl.deleteBuffer(buffer));
+  }
+
+  function placeArtwork(slot, image, prints, fit, paper, stretch, { width, height, fabric }) {
+    const asked = [image, fit, paper, stretch, ...prints.flatMap((print) => [print.image, ...Object.values(print.spot)])];
+    if (slot.key?.length === asked.length && asked.every((part, at) => part === slot.key[at])) return;
+    const { canvas: drawn, average } = sheet(image, slot.ratio * stretch, fit, paper, fabric);
     const artwork = texture(drawn, gl.SRGB8_ALPHA8);
     if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     gl.useProgram(place.made);
@@ -299,12 +344,14 @@ export function createPhotographer() {
     gl.viewport(0, 0, width, height);
     gl.clearColor(...average, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1f(place.uniforms.small, 0);
     gl.bindVertexArray(slot.shape);
     gl.drawElements(gl.TRIANGLES, slot.count, gl.UNSIGNED_INT, 0);
+    for (const print of prints) placeSmall(slot.grid, print);
     gl.deleteTexture(artwork);
     gl.bindTexture(gl.TEXTURE_2D, slot.placed);
     gl.generateMipmap(gl.TEXTURE_2D);
-    Object.assign(slot, { key: { image, fit, paper }, average });
+    Object.assign(slot, { key: asked, average });
   }
 
   /**
@@ -315,12 +362,14 @@ export function createPhotographer() {
    * @param {{width: number, height: number, images: CanvasImageSource[], fit: "fill" | "all",
    *   paper: string, wall: string | null, backdrop?: {image: TexImageSource | null, shadow: boolean,
    *   fixed?: boolean}, look: string, brightness: number, warmth: number, folds?: number,
-   *   shadow?: number}} options `folds` and `shadow` are 1 as photographed, and 0 for none.
+   *   shadow?: number, stretch?: number, prints?: {image: CanvasImageSource, spot: object}[]}} options `folds` and `shadow` are 1 as photographed, and 0 for none.
+   *   `stretch` makes the picture that much wider, as `shapeOf` in scenes.js says.
+   *   `prints` are the small ones on the front of a shirt, each with its `spot` for `spotGrid`.
    */
-  function take(view, { width, height, images, fit, paper, wall, backdrop, look, brightness, warmth, folds = 1, shadow = 1 }) {
+  function take(view, { width, height, images, fit, paper, wall, backdrop, look, brightness, warmth, folds = 1, shadow = 1, prints = [], stretch = 1 }) {
     const { slots, textures, evenLight } = load(view);
     gl.activeTexture(gl.TEXTURE0);
-    slots.forEach((slot, index) => placeArtwork(slot, images[index % images.length], fit, paper, view.meta));
+    slots.forEach((slot, index) => placeArtwork(slot, images[index % images.length], index ? [] : prints, fit, paper, stretch, view.meta));
 
     canvas.width = width;
     canvas.height = height;
@@ -337,7 +386,9 @@ export function createPhotographer() {
       gl.bindTexture(gl.TEXTURE_2D, [...textures, ...placed][unit]);
       gl.uniform1i(u[name], unit);
     });
-    const crop = centreCrop(view.meta.width, view.meta.height, width / height);
+    // A little wider than it was rendered, when a board of any size asks for that. Its artwork is drawn for the
+    // wider board, so the two cancel out and nothing in the artwork is stretched.
+    const crop = centreCrop(view.meta.width, view.meta.height, width / height / stretch);
     gl.uniform4f(u.crop, crop.x, crop.y, crop.w, crop.h);
     gl.uniform3f(u.average, ...[0, 1, 2].map((c) => slots.reduce((sum, slot) => sum + slot.average[c], 0) / slots.length));
     // A backdrop fills the finished picture. One that belongs to the photo stays where it was.
@@ -356,6 +407,7 @@ export function createPhotographer() {
     gl.uniform1f(u.shadow, backdrop?.shadow ? shadow : 0);
     gl.uniform1f(u.folds, view.meta.fabric ? folds : 1);
     gl.uniform1f(u.evenLight, evenLight);
+    gl.uniform1f(u.pale, view.meta.fabric ? paleness(linearHex(paper), evenLight) : 0);
     const tint = wall ? linearHex(wall) : [1, 1, 1];
     gl.uniform3f(u.tint, ...tint);
     gl.uniform1f(u.wallOn, wall && view.wall ? 1 : 0);

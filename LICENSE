@@ -1,14 +1,14 @@
 Mockup Maker Licence
-Version 1.0, January 2027
+Version 1.1, January 2027
 
 Copyright (c) 2026-2027 Robert. All rights reserved, except as set out below.
 
 "Mockup Maker" means everything in this project: its code, pages, scenes, blank
-mockup pictures, 3D models and samples, apart from the parts listed in section 5.
+mockup pictures, 3D models and samples, apart from the parts listed in section 6.
 
 1. What you may do
 
-You may, free of charge:
+For as long as it is offered free (see section 4), you may, free of charge:
 
 - use Mockup Maker in your browser, for personal or paid work;
 - download a copy and run it on your own computers, for your own use;
@@ -36,12 +36,26 @@ Without the author's written permission, you may not:
 
 If you break these rules, your permission to use Mockup Maker ends.
 
-4. Asking for permission
+4. Mockups can become paid
+
+Mockup Maker is free to use today. That is not a promise that it always will be.
+The author may at any time sell any mockup, scene, feature or version of it,
+offer it by subscription, or take it out of the free version.
+
+If something you use becomes paid:
+
+- the pictures and clips you have already made stay yours, as section 2 says;
+- you may keep using a copy you downloaded while it was free, under the licence
+  that came with it. That does not include later versions or new mockups.
+
+Buying a mockup or a subscription may come with its own terms.
+
+5. Asking for permission
 
 Want to do something this licence does not allow? Ask at
 https://robert-showcase.vercel.app/#contact
 
-5. Parts with their own licence
+6. Parts with their own licence
 
 These keep their own terms, and nothing above limits them:
 
@@ -51,15 +65,16 @@ These keep their own terms, and nothing above limits them:
   demo/fonts/OFL.txt
 - original surface scans and room light from Poly Haven: CC0
 
-6. Earlier versions
+7. Earlier versions
 
-Versions published before this licence was added were released under the MIT
-licence. They stay under it. This licence covers this version and later ones.
+Versions published before version 1.0 of this licence, up to commit 452e056, were
+released under the MIT licence and stay under it. Every later version is under
+the Mockup Maker Licence that came with it.
 
 Rights you have by law, or under the terms of the site that hosts this project,
 such as viewing and forking it on GitHub, are not affected.
 
-7. No warranty
+8. No warranty
 
 MOCKUP MAKER IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR

@@ -4,7 +4,7 @@ import { createGallery } from "./gallery.js";
 import { createPhotographer } from "./photo.js";
 import { createPanels } from "./panels.js";
 import { createTheme } from "./theme.js";
-import { backdrops, hangers, isReady, openBackdrop, openImage, openSample, openScene, posed, scenes } from "./scenes.js";
+import { backdrops, badges, hangers, isReady, openBackdrop, openImage, openOnce, openSample, openScene, places, placesOn, posed, sampleFor, scenes, shapeOf, spotOn } from "./scenes.js";
 
 const $ = (selector) => document.querySelector(selector);
 const panel = $("#panel");
@@ -29,8 +29,18 @@ let own = [];
 let dyed = false;
 let hung = null;
 let ownBackdrop = null;
+let placed = false;
+// Places ticked only because this shirt has none of the ones someone picked.
+let lent = [];
+// Which of someone's own images goes where, once they say so.
+const picks = new Map();
 
 const scene = () => panel.elements.scene.value;
+
+// The size someone gave each board or banner that can have any.
+const measured = new Map();
+const measure = (id = scene()) => measured.get(id) ?? scenes[id].measures?.[0];
+const ratioOf = (id) => (scenes[id].shapes ? measure(id)[0] / measure(id)[1] : null);
 
 function settings() {
   const wall = panel.elements.wall.value;
@@ -41,11 +51,12 @@ function settings() {
     fit: panel.elements.fit.value,
     paper: !scenes[scene()].cloth ? "#ffffff" : cloth === "custom" ? dye.hex : cloth,
     wall: wall === "custom" ? picker.hex : wall || ownWall || null,
+    stretch: scenes[scene()].shapes ? shapeOf(scene(), ratioOf(scene())).stretch : 1,
     look: panel.elements.look.value,
     brightness: $("#brightness").value / 100,
     warmth: $("#warmth").value / 100,
     // Folds never go quite flat, or the shirt would look like paper.
-    folds: 1 + $("#folds").value * ($("#folds").value < 0 ? 0.0075 : 0.009),
+    folds: scenes[scene()].hard ? 1 : 1 + $("#folds").value * ($("#folds").value < 0 ? 0.0075 : 0.009),
     shadow: 1 + $("#shadow").value / 100,
   };
 }
@@ -53,18 +64,47 @@ function settings() {
 const size = () => $("#size").value.split("x").map(Number);
 
 // The samples for a scene. Dark shirts have their own, so the lettering can be read.
-function samplesFor(id) {
-  const { samples, darkSamples } = scenes[id];
+function isDark() {
   const [red, green, blue] = settings().paper.match(/[\da-f]{2}/gi).map((pair) => parseInt(pair, 16));
-  return darkSamples && 0.3 * red + 0.59 * green + 0.11 * blue < 130 ? darkSamples : samples;
+  return 0.3 * red + 0.59 * green + 0.11 * blue < 130;
 }
+const samplesFor = (id) => (scenes[id].shaped ? [sampleFor(id, ratioOf(id))] : scenes[id].darkSamples && isDark() ? scenes[id].darkSamples : scenes[id].samples);
 
 // Shows nothing on the back of the shirt when there is only a design for the front.
 const unprinted = Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
 const frontOnly = () => Boolean(scenes[scene()].back) && own.length === 1;
-const designs = () => (frontOnly() && panel.elements.back.value === "plain" ? [own[0], unprinted] : own);
+// The places ticked for the front of a shirt, if it has them. Everything else has just the one.
+const ticked = () => (scenes[scene()].spots ? [...document.querySelectorAll("#places :checked")].map(({ value }) => value).filter((place) => placesOn(scene()).includes(place)) : ["front"]);
+const smalls = () => ticked().filter((place) => place !== "front");
 
-const pose = (id, framing) => posed(id, framing, panel.elements.hanger.value);
+// The image someone picked for a place, or the one it gets until they do: the second is for the back.
+function pickFor(place) {
+  const pick = picks.get(place);
+  if (pick === unprinted || own.includes(pick)) return pick;
+  return place === "back" ? (own[1] ?? (panel.elements.back.value === "plain" ? unprinted : own[0])) : own[0];
+}
+
+// What goes in each place of the scene, from someone's own images or the samples.
+function designs(samples) {
+  if (!scenes[scene()].spots) return samples ?? own;
+  const all = samples ?? [pickFor("front"), pickFor("back")];
+  return ticked().includes("front") ? all : [unprinted, ...all.slice(1)];
+}
+
+// The small prints, each with its image and its place on the shirt.
+async function prints(id) {
+  const chosen = smalls();
+  const badge = chosen.length && !own.length ? await openOnce(badges[isDark() ? "dark" : "light"]) : null;
+  const dial = Number($("#small").value);
+  const size = 1 + dial * (dial < 0 ? 0.0045 : 0.005);
+  return chosen.map((place) => {
+    const spot = spotOn(id, place);
+    // A sleeve or the side of a hat is narrow, so a print there stops growing sooner.
+    return { image: badge ?? pickFor(place), spot: { ...spot, w: spot.w * (place.startsWith("chest") ? size : Math.min(size, 1.25)) } };
+  });
+}
+
+const pose = (id, framing) => posed(id, framing, panel.elements.hanger.value, ratioOf(id));
 
 // The picture behind the scene, for the scenes that are cut out.
 function behind(id, framing, small) {
@@ -77,12 +117,13 @@ function behind(id, framing, small) {
 async function photograph(width, height, small = false) {
   const id = scene();
   const framing = width > height ? "wide" : "tall";
-  const [view, samples, backdrop] = await Promise.all([
+  const [view, samples, backdrop, marks] = await Promise.all([
     openScene(id, pose(id, framing), small),
     own.length ? null : Promise.all(samplesFor(id).map((address) => openSample(address, small))),
     behind(id, framing, small),
+    prints(id),
   ]);
-  return photographer.take(view, { width, height, images: samples ?? designs(), backdrop, ...settings() });
+  return photographer.take(view, { width, height, images: designs(samples), prints: marks, backdrop, ...settings() });
 }
 
 // The light renders are sharp up to about 1400 px on the page. Bigger previews use the full ones.
@@ -90,6 +131,39 @@ function detail(width, height) {
   const shown = Math.max(width, height) * Math.min(preview.clientWidth / width, preview.clientHeight / height);
   return shown > 1400 ? { small: false, longest: 2400 } : { small: true, longest: 1200 };
 }
+
+const broad = $("#across");
+const down = $("#down");
+let typing = 0;
+// What someone types counts once both numbers make sense. Commas work too.
+function measureTyped() {
+  const typed = [broad, down].map((field) => {
+    const value = Number(field.value.trim().replace(",", "."));
+    const good = value > 0 && Number.isFinite(value);
+    field.toggleAttribute("aria-invalid", false);
+    if (!good) field.setAttribute("aria-invalid", "true");
+    return good ? value : 0;
+  });
+  clearTimeout(typing);
+  if (!typed[0] || !typed[1]) {
+    $("#measured").textContent = "Type a width and a height above 0, like 12 and 4.";
+    return;
+  }
+  measured.set(scene(), typed);
+  // Wait for the rest of a number before fetching another board.
+  typing = setTimeout(() => {
+    showMeasure(true);
+    showSizes();
+    showThumbs();
+    refresh();
+  }, 350);
+}
+$("#match").addEventListener("click", () => {
+  const [image] = own;
+  if (!image) return;
+  measured.set(scene(), [image.naturalWidth || 1000, image.naturalHeight || 1000]);
+  update();
+});
 
 let waiting = 0;
 let latest = 0;
@@ -133,15 +207,57 @@ function refresh() {
 
 const across = (width, height) => `${width} × ${height} px`;
 
+// The best size for each place. A board of any size wants as many pixels as the usual one, in its own shape.
+function best() {
+  const { sizes, shapes } = scenes[scene()];
+  if (!shapes) return sizes;
+  const [label, width, height] = sizes[0];
+  const { ratio } = shapeOf(scene(), ratioOf(scene()));
+  const tall = Math.min(Math.sqrt((width * height) / ratio), 4000 / Math.max(1, ratio));
+  return [[label, Math.round((tall * ratio) / 10) * 10, Math.round(tall / 10) * 10]];
+}
+
 // The place an image takes in this scene, or null when the scene does not use it.
 function placeFor(index) {
-  const { slots, sizes } = scenes[scene()];
-  return index < slots ? (sizes[index] ?? sizes[0]) : null;
+  const { slots, spots } = scenes[scene()];
+  const sizes = best();
+  if (!spots) return index < slots ? (sizes[index] ?? sizes[0]) : null;
+  const used = (place) => pickFor(place) === own[index];
+  if (ticked().includes("front") && used("front")) return sizes[0];
+  if (scenes[scene()].back && used("back")) return sizes[1];
+  return smalls().some(used) ? smallPrint : null;
+}
+
+// The best size for a print on the chest or a sleeve.
+const smallPrint = ["Small prints", 1200, 1200];
+
+// The sizes worth telling, for the places in use.
+function sizesShown() {
+  const sizes = best();
+  return [...(ticked().includes("front") ? sizes : sizes.slice(1)), ...(smalls().length ? [smallPrint] : [])];
+}
+
+// With more than one image, each place in use can have its own.
+function showDesigns() {
+  const where = own.length > 1 && scenes[scene()].spots ? [...ticked(), ...(scenes[scene()].back ? ["back"] : [])] : [];
+  $("#designs").replaceChildren(
+    ...where.map((place) => {
+      const row = document.createElement("label");
+      const choose = Object.assign(document.createElement("select"), { name: "design" });
+      choose.dataset.place = place;
+      choose.append(...own.map((image, at) => new Option(image.title, at)));
+      if (place === "back") choose.append(new Option("Nothing", "none"));
+      const now = pickFor(place);
+      choose.value = now === unprinted ? "none" : own.indexOf(now);
+      row.append(`${place === "front" ? frontOf() : (places[place]?.label ?? "Back")} `, choose);
+      return row;
+    }),
+  );
 }
 
 function showSizes() {
   $("#sizes").replaceChildren(
-    ...scenes[scene()].sizes.map(([label, width, height]) => {
+    ...sizesShown().map(([label, width, height]) => {
       const row = document.createElement("div");
       row.append(
         Object.assign(document.createElement("dt"), { textContent: label }),
@@ -168,20 +284,79 @@ function sizeNote(image, index) {
   return scale > 1.8 ? `${size}. Small, may look soft` : size;
 }
 
+// The only print on the front of a cap or hard hat is not a large one.
+const isHat = () => ["cap", "hard hat"].includes(scenes[scene()].item);
+const frontOf = () => (isHat() ? "Front" : places.front.label);
+
+// Calls a group of settings what it is for this mockup.
+function name(group, words) {
+  $(`${group} summary`).textContent = words;
+  $(`${group} fieldset`).setAttribute("aria-label", words);
+}
+
+const number = (value) => String(Math.round(value * 100) / 100);
+
+// The size of a board or banner that can have any, and the ones to pick from.
+function showMeasure(typing = false) {
+  const { shapes, measures, unit, item } = scenes[scene()];
+  $("#measure-group").hidden = !shapes;
+  if (!shapes) return;
+  const [width, height] = measure();
+  name("#measure-group", `${item[0].toUpperCase()}${item.slice(1)} size`);
+  if (!typing) for (const [field, value] of [[broad, width], [down, height]]) {
+    field.value = number(value);
+    field.removeAttribute("aria-invalid");
+  }
+  $("#match").hidden = !own.length;
+  const asked = width / height;
+  const { ratio } = shapeOf(scene(), asked);
+  const shape = (value) => (value >= 1 ? `${number(value)} to 1` : `1 to ${number(1 / value)}`);
+  $("#measured").textContent = Math.abs(asked / ratio - 1) > 0.002
+    ? `That is ${asked > ratio ? "longer" : "narrower"} than this ${item} can be. Showing ${shape(ratio)}, the most it does.`
+    : `The ${item} takes this shape, and your image is never stretched. Use any unit, the same for both.`;
+  $("#measures").replaceChildren(
+    ...measures.map(([w, h]) => {
+      const choice = document.createElement("label");
+      choice.className = "choice";
+      choice.innerHTML = `<input type="radio" name="measure" value="${w}x${h}"><span>${w} × ${h} ${unit}</span>`;
+      choice.firstChild.checked = w === width && h === height;
+      return choice;
+    }),
+  );
+}
+
 function showControls() {
-  const { slots: count, sizes, tint, cloth } = scenes[scene()];
+  const { slots, tint, cloth, spots, item = "shirt" } = scenes[scene()];
+  const sizes = sizesShown();
+  const count = spots ? Math.max(1, ticked().length + (scenes[scene()].back ? 1 : 0)) : slots;
+  $("#places-group").hidden = !spots;
+  for (const choice of document.querySelectorAll("#places input")) choice.parentElement.hidden = !placesOn(scene()).includes(choice.value);
+  for (const choice of document.querySelectorAll("#places input")) {
+    choice.parentElement.querySelector("path").setAttribute("d", outlines[choice.value === "side" ? `${item} side` : item] ?? outlines.shirt);
+    if (choice.value === "front") choice.parentElement.querySelector("span").textContent = frontOf();
+    const mark = isHat() && choice.value === "front" ? [23, 20, 18, 11] : marks[choice.value];
+    ["x", "y", "width", "height"].forEach((name, at) => choice.parentElement.querySelector("rect").setAttribute(name, mark[at]));
+  }
+  name("#back-group", `Back of the ${item}`);
+  name("#cloth-group", `${item[0].toUpperCase()}${item.slice(1)} colour`);
+  showMeasure();
+  $("#small-size").hidden = !smalls().length;
+  showDesigns();
   $("#cloth-group").hidden = !cloth;
   $("#back-group").hidden = !frontOnly();
   $("#hanger-group").hidden = !scenes[scene()].hanger;
   $("#backdrop-group").hidden = !scenes[scene()].backdrops;
   $("#wall-group").hidden = !tint;
-  $("#folds").parentElement.hidden = !cloth;
+  $("#folds").parentElement.hidden = !cloth || Boolean(scenes[scene()].hard);
   showShadow();
   for (const choice of panel.querySelectorAll("[name=backdrop]")) choice.parentElement.hidden = choice.value !== "own" && !scenes[scene()].backdrops?.includes(choice.value);
   showSizes();
-  const used = Math.min(own.length, count);
+  const used = spots ? own.filter((image, index) => placeFor(index)).length : Math.min(own.length, count);
+  const best = `Best ${sizes.length > 1 ? "sizes" : "size"}:`;
   $("#hint").textContent = own.length
-    ? own.length > count
+    ? spots && own.length > 1
+      ? `${used} of your ${own.length} images ${used === 1 ? "is" : "are"} on the ${item}. Choose what goes where under Print places. ${best}`
+      : own.length > count
       ? `This mockup uses the first ${count === 1 ? "image" : `${count} images`}. Pick one to move it to the front. Best ${sizes.length > 1 ? "sizes" : "size"}:`
       : `${used} ${used === 1 ? "image" : "images"} in use. Pick one to move it to the front. Best ${sizes.length > 1 ? "sizes" : "size"}:`
     : `Showing samples. Add ${count === 1 ? "one image" : `up to ${count} images`} at ${sizes.length > 1 ? "these sizes" : "this size"} for the sharpest result.`;
@@ -271,14 +446,15 @@ async function showGrades(turn) {
   const [width, height] = size();
   const id = scene();
   const framing = width > height ? "wide" : "tall";
-  const [view, samples, backdrop] = await Promise.all([
+  const [view, samples, backdrop, marks] = await Promise.all([
     openScene(id, pose(id, framing), true),
     own.length ? null : Promise.all(samplesFor(id).map((address) => openSample(address, true))),
     behind(id, framing, true),
+    prints(id),
   ]);
   if (turn !== latest) return;
   for (const canvas of document.querySelectorAll("#looks canvas")) {
-    const options = { ...settings(), look: canvas.dataset.look, images: samples ?? designs(), backdrop };
+    const options = { ...settings(), look: canvas.dataset.look, images: designs(samples), prints: marks, backdrop };
     const picture = photographer.take(view, { ...options, width: canvas.width, height: canvas.height });
     canvas.getContext("2d").drawImage(picture, 0, 0);
   }
@@ -319,6 +495,15 @@ function addChoices(place, name, choices, picture) {
     }),
   );
 }
+// A little shirt with the print where it goes.
+const outlines = { shirt: "M23 7 8 13 1 27l11 5 4-5v27h32V27l4 5 11-5-7-14-15-6a9 7 0 0 1-18 0z", vest: "M25 6 13 11q5 12-1 20v23h40V31q-6-8-1-20L39 6l-7 20zM32 26v28", cap: "M10 37q0-27 22-27t22 27q-22-8-44 0zM10 37q22-8 44 0l-2 11q-20-9-40 0z", "cap side": "M19 35q3-25 24-25 18 3 17 28-20 1-41-3zM19 35 2 42q2 7 12 7 15-2 23-12z", "hard hat": "M11 38q0-27 21-27t21 27M26 12l-2 9M38 12l2 9M7 37l4 1q21 7 42 0l4-1q-3 11-25 11T7 37z", "hard hat side": "M15 38q2-27 24-27t21 27M24 21q15-10 29 0M15 38 2 44q3 4 11 2 24-7 48-4l1-4z" };
+const marks = { front: [23, 22, 18, 20], "chest-left": [37, 20, 7, 7], "chest-right": [20, 20, 7, 7], "sleeve-left": [53, 19.5, 5, 7, -27], "sleeve-right": [6, 19.5, 5, 7, 27], side: [39, 21, 9, 9] };
+addChoices($("#places"), "place", places, (key) => {
+  const [x, y, width, height, turn = 0] = marks[key];
+  return `<svg viewBox="-8 0 80 60" aria-hidden="true"><path d="${outlines.shirt}"/><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="1.5" transform="rotate(${turn} ${x + width / 2} ${y + height / 2})"/></svg>`;
+});
+for (const choice of document.querySelectorAll("#places input")) Object.assign(choice, { type: "checkbox", checked: choice.value === "front" });
+
 addChoices($("#scenes"), "scene", scenes, (key) => `<img src="scenes/${key}/thumb.webp" width="160" height="160" alt="" loading="lazy">`);
 addChoices($("#looks"), "look", looks, (key) => `<canvas data-look="${key}" width="144" height="108" aria-hidden="true"></canvas>`);
 
@@ -366,8 +551,9 @@ async function fitted(image, longest = 3200) {
 }
 
 const dials = ["#brightness", "#warmth", "#folds", "#shadow"].map($);
+const small = $("#small");
 function showLight() {
-  for (const dial of dials) {
+  for (const dial of [...dials, small]) {
     const value = Number(dial.value);
     dial.nextElementSibling.textContent = value > 0 ? `+${value}` : `${value}`.replace("-", "−");
     // The filled part of the track runs from the middle to the handle.
@@ -385,10 +571,17 @@ $("#light-reset").addEventListener("click", () => {
 });
 
 function chooseScene() {
-  const { fit, cloth, backdrops: offered } = scenes[scene()];
+  const { fit, cloth, backdrops: offered, spots, starts = ["front"] } = scenes[scene()];
   panel.elements.fit.value = fit;
   // Each shirt starts in its own colour, until someone picks one to keep.
   if (cloth && !dyed) panel.elements.cloth.value = cloth;
+  // And with its own print places.
+  if (spots) {
+    const choices = [...document.querySelectorAll("#places input")];
+    for (const choice of choices) choice.checked = placed ? choice.checked && !lent.includes(choice.value) : starts.includes(choice.value);
+    lent = placed && !ticked().length && choices.some((choice) => choice.checked) ? starts : [];
+    for (const choice of choices) choice.checked ||= lent.includes(choice.value);
+  }
   // So does each background: the one that suits the scene, until someone picks another.
   if (offered && !(hung && (hung === "own" || offered.includes(hung)))) panel.elements.backdrop.value = offered[0];
   // The strip under the picture offers the others of the same kind.
@@ -402,7 +595,7 @@ const title = document.title;
 const gallery = createGallery((id) => {
   // A failed load is tried again when the mockup is opened, and reported there.
   void openScene(id, pose(id, size()[0] > size()[1] ? "wide" : "tall"), true).catch(() => {});
-  if (!own.length) for (const address of scenes[id].samples) void openSample(address, true).catch(() => {});
+  if (!own.length) for (const address of scenes[id].shaped ? samplesFor(id) : scenes[id].samples) void openSample(address, true).catch(() => {});
 });
 let fromGallery = false;
 let opened = null;
@@ -472,7 +665,18 @@ document.addEventListener("input", (event) => {
   const { form, name } = event.target;
   if (form !== panel && !panel.contains(event.target)) return;
   if (event.target === files || event.target === backdropFile || name === "format") return;
-  if (dials.includes(event.target)) showLight();
+  if (dials.includes(event.target) || event.target === small) showLight();
+  if (name === "place") {
+    placed = true;
+    lent = [];
+    update();
+  }
+  if (name === "design") {
+    picks.set(event.target.dataset.place, own[event.target.value] ?? unprinted);
+    const { place } = event.target.dataset;
+    update();
+    $(`#designs [data-place=${place}]`).focus();
+  }
   if (event.target.closest("#cloth-group")) dyed = true;
   if (name === "backdrop") {
     hung = event.target.value;
@@ -484,6 +688,16 @@ document.addEventListener("input", (event) => {
     document.title = `${scenes[opened].label} | ${title}`;
     // Going back should lead to the gallery, not through every mockup that was tried.
     history.replaceState(null, "", `#${opened}`);
+  }
+  if (event.target === broad || event.target === down) {
+    measureTyped();
+    return;
+  }
+  if (name === "measure") {
+    measured.set(scene(), event.target.value.split("x").map(Number));
+    const at = [...document.querySelectorAll("[name=measure]")].indexOf(event.target);
+    update();
+    document.querySelectorAll("[name=measure]")[at].focus();
   }
   if (name === "fit") {
     showSizes();

@@ -72,7 +72,7 @@ export function pull(middle, from, to) {
 }
 
 /** Turns, clockwise in degrees, that show each part of the shirt. */
-export const facing = { front: 0, back: 180, "side-left": -90, "side-right": 90, "sleeve-left": -62, "sleeve-right": 62 };
+export const facing = { front: 0, back: 180, "chest-left": 0, "chest-right": 0, "side-left": -90, "side-right": 90, "sleeve-left": -62, "sleeve-right": 62 };
 
 /** The part of the body someone is looking at. */
 export const sideShown = (yaw) => (Math.abs(tidyAngle(yaw)) <= 90 ? "front" : "back");
@@ -90,6 +90,11 @@ export function presetFor(part, shape, shirt) {
     const strip = shape < 0.6;
     const top = -0.27;
     return { area: "body", x: which === "left" ? side : 3 * side, y: strip ? (top + hem) / 2 : -0.45, size: strip ? top - hem : 0.18, turn: 0, spill: false };
+  }
+  if (area === "chest") {
+    // As wide as a printed chest logo usually is. The wearer's left is on the right of the front.
+    const width = 0.09;
+    return { area: "body", x: which === "left" ? 0.095 : -0.095, y: neckFront - 0.085, size: Math.min(width, width / shape) * Math.max(1, shape), turn: 0, spill: false };
   }
   const width = 0.28;
   const height = Math.min(width / shape, 0.38);

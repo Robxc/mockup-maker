@@ -37,6 +37,26 @@ screen("bus", 900, 1910, `
     ${[160, 550].map((x) => `<circle cx="${x}" cy="280" r="58" fill="#150a26"/><circle cx="${x}" cy="280" r="24" fill="#f7efe0"/>`).join("")}</g>
   ${[["N4", "Lakeside", "3 min"], ["N9", "Old Market", "11 min"], ["N2", "Hill Road", "18 min"], ["N7", "Station", "24 min"]].map(([n, to, t], i) => `<g transform="translate(70 ${1000 + i * 190})"><rect width="150" height="110" rx="14" fill="${["#ff5d73", "#3a1d5c", "#d97706", "#0f6b46"][i]}"/><text x="75" y="76" font-size="58" class="bold" text-anchor="middle" fill="#fff">${n}</text><text x="190" y="74" font-size="54" class="bold" fill="#241238">${to}</text><text x="760" y="74" font-size="48" text-anchor="end" fill="#5b4a6b">${t}</text><path d="M0 148h760" stroke="#ddd0bb" stroke-width="3"/></g>`).join("")}`);
 
+// Three banners for a market stall, which hang side by side.
+const stall = (name, colour, ink, pale, line, fruit, title, size) => screen(name, 900, 2064, `
+  <rect width="900" height="2064" fill="${colour}"/>
+  <text x="70" y="230" font-size="54" class="bold" fill="${pale}">In season</text>
+  <g transform="translate(450 810)">${fruit}</g>
+  <text x="62" y="1550" font-size="${size}" class="big" fill="${ink}">${title}</text>
+  <text x="70" y="1650" font-size="52" fill="${pale}">${line}</text>
+  <path d="M70 1800h760" stroke="${pale}" stroke-width="4"/>
+  <text x="70" y="1900" font-size="46" class="bold" fill="${ink}">Old Market, every Saturday</text>`);
+stall("stall-mango", "#0f6b46", "#fff", "#ffe08a", "Sweet, ripe and picked today", '<g transform="translate(-345 -560) scale(.86)"><path d="M400 300C610 240 730 420 700 640 670 850 520 1010 350 990 150 965 70 800 110 620 145 450 260 340 400 300z" fill="#ff9b21"/><path d="M400 300C610 240 730 420 700 640 670 850 520 1010 350 990 560 860 620 520 400 300z" fill="#ef4f23"/><path d="M400 306c-8-60 6-110 40-150" fill="none" stroke="#3b2413" stroke-width="22" stroke-linecap="round"/><path d="M436 190c80-120 220-130 300-90-50 100-180 160-300 90z" fill="#b7dd3c"/></g>', "Mango", 172);
+const mango = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k}) translate(-425 -620)"><path d="M400 300C610 240 730 420 700 640 670 850 520 1010 350 990 150 965 70 800 110 620 145 450 260 340 400 300z" fill="#ff9b21"/><path d="M400 300C610 240 730 420 700 640 670 850 520 1010 350 990 560 860 620 520 400 300z" fill="#ef4f23"/><path d="M400 306c-8-60 6-110 40-150" fill="none" stroke="#3b2413" stroke-width="22" stroke-linecap="round"/><path d="M436 190c80-120 220-130 300-90-50 100-180 160-300 90z" fill="#b7dd3c"/></g>`;
+const mangoes = (name, w, h, x, size, small, art) => screen(name, w, h, `<rect width="${w}" height="${h}" fill="#0f6b46"/>${art}<text x="${x}" y="${h * 0.11}" font-size="${small}" class="bold" fill="#ffe08a">In season</text><text x="${x - size * 0.04}" y="${h * 0.75}" font-size="${size}" class="big" fill="#fff">Mango</text><text x="${x}" y="${h * 0.75 + small * 1.7}" font-size="${small}" fill="#ffe08a">Sweet, ripe and picked today</text><path d="M${x} ${h * 0.872}h${w - 2 * x}" stroke="#ffe08a" stroke-width="4"/><text x="${x}" y="${h * 0.92}" font-size="${small * 0.88}" class="bold" fill="#fff">Old Market, every Saturday</text>`);
+mangoes("stall-mango-slim", 640, 2064, 62, 121, 37, mango(320, 800, 0.72));
+mangoes("stall-mango-narrow", 700, 1866, 66, 133, 40, mango(350, 730, 0.76));
+mangoes("stall-mango-broad", 1080, 1800, 84, 212, 60, mango(555, 690, 0.86));
+mangoes("stall-mango-wide", 1200, 1660, 90, 236, 66, mango(620, 640, 0.84));
+mangoes("stall-mango-square", 1500, 1420, 100, 300, 62, mango(880, 480, 0.76));
+stall("stall-lemon", "#f6c52e", "#2b2410", "#5d4a05", "Sharp, bright and full of juice", '<g transform="rotate(-28)"><path d="M-370 0c20-30 50-36 74-60C-210-190-110-250 0-250s215 60 300 190c24 24 50 30 70 60-20 30-46 36-70 60C215 190 110 250 0 250s-210-60-296-190c-24-24-54-30-74-60z" fill="#fff3b8"/><path d="M-250 0C-180-130-90-190 0-190S180-130 250 0C180 130 90 190 0 190S-180 130-250 0z" fill="#f9dc5c"/>' + [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M0-16C-34-60-48-110-38-160-14-176 14-176 38-160 48-110 34-60 0-16z" fill="#fff3b8" transform="scale(1.28 1) rotate(${a + 22.5}) scale(.92)"/>`).join("") + '</g><path d="M316-178c-16-110 50-190 60-230-130 0-190 90-170 176 30 40 70 60 110 54z" fill="#3f8a3a"/>', "Lemon", 172);
+stall("stall-melon", "#f4ece0", "#163f2b", "#a5352c", "Cold slices for a hot day", '<g transform="translate(20 -90) rotate(-16) scale(1.04)"><path d="M-370-150h740a370 370 0 0 1-740 0z" fill="#1f6b43"/><path d="M-335-150h670a335 335 0 0 1-670 0z" fill="#e9f0c9"/><path d="M-308-150h616a308 308 0 0 1-616 0z" fill="#ee4b43"/>' + [[-190, -80], [-90, -60], [20, -85], [125, -60], [210, -95], [-130, 20], [-20, 25], [90, 20], [-60, 95], [40, 95]].map(([x, y]) => `<path d="M${x} ${y - 20}c14 16 14 36 0 40-14-4-14-24 0-40z" fill="#2a1512"/>`).join("") + "</g>", "Melon", 172);
+
 screen("market", 900, 1910, `
   <rect width="900" height="1910" fill="#0f6b46"/>
   <text x="70" y="250" font-size="54" class="bold" fill="#ffe08a">In season</text>
@@ -70,6 +90,17 @@ screen("kites", 2000, 1000, `
   <path d="M1290 640C1330 760 1240 800 1300 910" fill="none" stroke="#1d2a5c" stroke-width="12" stroke-linecap="round"/>
   <path d="M1480 110L1740 330L1290 640L1230 300z" fill="#1d2a5c"/><path d="M1480 110L1740 330L1430 345z" fill="#e33d6f"/><path d="M1430 345L1290 640L1230 300z" fill="#fff6df"/>
   <text x="130" y="350" font-size="210" class="big" fill="#1d2a5c">Hold on</text><text x="130" y="560" font-size="210" class="big" fill="#1d2a5c">tight.</text><text x="138" y="690" font-size="68" class="bold" fill="#1d2a5c">Kite day, every Sunday</text>`);
+
+// The same poster for boards of other shapes.
+const kite = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k}) translate(-1485 -510)"><path d="M1290 640C1330 760 1240 800 1300 910" fill="none" stroke="#1d2a5c" stroke-width="12" stroke-linecap="round"/><path d="M1480 110L1740 330L1290 640L1230 300z" fill="#1d2a5c"/><path d="M1480 110L1740 330L1430 345z" fill="#e33d6f"/><path d="M1430 345L1290 640L1230 300z" fill="#fff6df"/></g>`;
+const words = (x, y, size, lines, small) => lines.map((line, i) => `<text x="${x}" y="${y + i * size}" font-size="${size}" class="big" fill="#1d2a5c">${line}</text>`).join("") + `<text x="${x + size * 0.04}" y="${y + (lines.length - 1) * size + small * 1.95}" font-size="${small}" class="bold" fill="#1d2a5c">Kite day, every Sunday</text>`;
+const kites = (name, w, h, hill, art) => screen(name, w, h, `<rect width="${w}" height="${h}" fill="#ffcf3f"/><path d="M0 ${hill}C${w * 0.25} ${hill - h * 0.08} ${w * 0.45} ${hill + h * 0.07} ${w} ${hill - h * 0.05}V${h}H0z" fill="#ef6a3a"/>${art}`);
+kites("kites-slim", 840, 2000, 1810, words(90, 1080, 200, ["Hold", "on", "tight."], 56) + kite(430, 480, 0.94));
+kites("kites-tall", 1200, 1800, 1610, words(110, 1010, 200, ["Hold on", "tight."], 70) + kite(620, 450, 0.92));
+kites("kites-box", 1400, 1400, 1230, words(110, 800, 184, ["Hold on", "tight."], 64) + kite(1170, 400, 0.74));
+kites("kites-square", 1620, 1200, 980, words(110, 500, 172, ["Hold on", "tight."], 58) + kite(1290, 540, 0.98));
+kites("kites-wide", 2400, 700, 580, words(130, 360, 205, ["Hold on tight."], 64) + kite(2070, 352, 0.74));
+kites("kites-long", 3200, 470, 395, words(150, 265, 190, ["Hold on tight."], 50) + `<g transform="translate(2280 232) rotate(-16)">${kite(0, 0, 0.5)}</g>` + kite(2640, 240, 0.52) + `<g transform="translate(2980 226) rotate(14)">${kite(0, 0, 0.47)}</g>`);
 
 screen("concert", 1080, 1920, `
   <rect width="1080" height="1920" fill="#e33d6f"/>

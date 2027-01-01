@@ -223,3 +223,12 @@ test("the packed shirt is small, up to date, and the same shirt", { skip: !exist
     }
   }
 });
+
+test("chest prints are small, level and on the wearer's own side", () => {
+  for (const shape of [0.2, 1, 4]) {
+    const [left, right] = ["chest-left", "chest-right"].map((part) => presetFor(part, shape, shirt));
+    const { width, height } = measure({ ...left, shape });
+    assert.ok(width <= 0.0901 && height <= 0.0901, `${shape}: ${width} x ${height}`);
+    assert.ok(left.x > 0 && right.x === -left.x && left.y + height / 2 < shirt.neckFront);
+  }
+});

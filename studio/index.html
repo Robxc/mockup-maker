@@ -67,7 +67,7 @@ document.documentElement.dataset.view = location.hash.length > 1 ? "edit" : "gal
 
 <div id="about" popover role="dialog" aria-labelledby="about-title">
   <h2 id="about-title">Made in Blender</h2>
-  <p>Nearly every scene is a 3D model, lit and rendered in Blender like a real photo. More scenes are coming.</p>
+  <p>Most scenes are 3D models, lit and rendered in Blender like a real photo. Most of the clothing starts as a picture instead. More scenes are coming.</p>
   <p>Mockup Maker is free to use. The pictures you make are yours, also for paid work. The tool and its blank mockups may not be resold or shared. <a href="https://github.com/Robxc/mockup-maker/blob/main/LICENSE">Read the licence</a>.</p>
   <p>Want your own product or scene? You can ask for a custom Blender image, for a fee.</p>
   <a class="button" href="https://robert-showcase.vercel.app/#contact">Ask for a custom image</a>
@@ -122,6 +122,20 @@ document.documentElement.dataset.view = location.hash.length > 1 ? "edit" : "gal
         </fieldset>
       </details>
 
+      <details id="measure-group" data-tab="Shape" open hidden>
+        <summary>Billboard size</summary>
+        <fieldset aria-label="Billboard size">
+          <div class="measure">
+            <label>Width <input id="across" type="text" inputmode="decimal" autocomplete="off" maxlength="8" enterkeyhint="done"></label>
+            <span aria-hidden="true">×</span>
+            <label>Height <input id="down" type="text" inputmode="decimal" autocomplete="off" maxlength="8" enterkeyhint="done"></label>
+          </div>
+          <button id="match" class="button quiet" type="button" hidden>Match my image</button>
+          <p id="measured" role="status"></p>
+          <div id="measures" class="swatches"></div>
+        </fieldset>
+      </details>
+
       <details id="cloth-group" data-tab="Colour" open hidden>
         <summary>Shirt colour</summary>
         <fieldset class="swatches" aria-label="Shirt colour">
@@ -131,9 +145,20 @@ document.documentElement.dataset.view = location.hash.length > 1 ? "edit" : "gal
           <label class="swatch" style="--swatch:#1f2c4d"><input type="radio" name="cloth" value="#1f2c4d" aria-label="Navy"><i></i></label>
           <label class="swatch" style="--swatch:#2f5547"><input type="radio" name="cloth" value="#2f5547" aria-label="Forest green"><i></i></label>
           <label class="swatch" style="--swatch:#a8322d"><input type="radio" name="cloth" value="#a8322d" aria-label="Red"><i></i></label>
+          <label class="swatch" style="--swatch:#f2b211"><input type="radio" name="cloth" value="#f2b211" aria-label="Yellow"><i></i></label>
           <label class="swatch" style="--swatch:#d8bf94"><input type="radio" name="cloth" value="#d8bf94" aria-label="Sand"><i></i></label>
           <label class="choice"><input type="radio" name="cloth" value="custom"><span><i class="dot"></i>Own colour</span></label>
           <div id="dye" class="picker" role="group" aria-label="Own shirt colour"></div>
+        </fieldset>
+      </details>
+
+      <details id="places-group" data-tab="Place" open hidden>
+        <summary>Print places</summary>
+        <fieldset aria-label="Print places">
+          <p>Pick one or more. Left and right are the wearer's.</p>
+          <div id="places"></div>
+          <div id="designs" class="light"></div>
+          <div class="light"><label id="small-size">Small size <input id="small" type="range" min="-100" max="100" value="0"><output for="small">0</output></label></div>
         </fieldset>
       </details>
 

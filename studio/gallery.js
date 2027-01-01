@@ -20,7 +20,7 @@ export function mixed(list) {
 }
 
 /** What one card says under its name. */
-const note = ({ slots, sizes, back }) => (back ? "Front and back" : slots > 1 ? `${slots} images` : `${sizes[0][1]} × ${sizes[0][2]} px`);
+const note = ({ slots, sizes, back, shapes, places }) => (shapes ? "Any size you type in" : places?.includes("side") ? "Front, side and back" : back ? "Front and back" : slots > 1 ? `${slots} images` : `${sizes[0][1]} × ${sizes[0][2]} px`);
 
 /** Phones get lighter photos. The same widths are in index.html, for the photos it asks for early. */
 export const sources = (picture) => ({ sizes: "(max-width: 560px) 46vw, 340px", srcset: `${picture.replace(".webp", "-small.webp")} 400w, ${picture} 720w`, src: picture });

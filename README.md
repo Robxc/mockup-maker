@@ -46,24 +46,36 @@ These sizes match each scene and give the sharpest result.
 | Phone | 1080 × 2340 px |
 | Android phone | 1080 × 2364 px |
 | 1980s computer and 1970s TV | 1600 × 1200 px |
-| Billboard | 2800 × 1400 px |
+| Billboard, any size | 2800 × 1400 px at the usual 2 to 1. The page works it out for other sizes |
 | Street screen | 1080 × 1920 px |
 | Roll-up banner | 1200 × 2600 px |
+| Roll-up in a studio, any size | 1300 × 2600 px at 100 × 200 cm. The page works it out for other sizes |
+| Roll-up in a lobby | 1300 × 2600 px |
+| Two or three roll-ups | 1200 × 2750 px each |
 | Framed posters | Left and right 1400 × 2100 px, middle 2100 × 1400 px |
 | Street poster | 1400 × 2100 px |
 | Book cover | 1400 × 2100 px |
-| T-shirts | 2400 × 3200 px each, with a transparent background |
+| T-shirts, golf shirt, button-up shirt and vest | 2400 × 3200 px each, with a transparent background |
+| Cap | Front and side 1800 × 1200 px, back 2000 × 800 px, with a transparent background |
+| Hard hat | Front and side 1920 × 1200 px, back 2000 × 800 px, with a transparent background |
+| Small prints on a chest, sleeve or the side of a cap or hard hat | 1200 × 1200 px, with a transparent background |
 | Business cards | 2100 × 1200 px each |
 | Mug | 2000 × 2000 px |
 | Shop sign | 2000 × 2000 px |
 
 Other shapes work too. **Fill the space** crops the edges, and **Show all of it** leaves white around the image. On a T-shirt, see-through parts of your design show the shirt instead of white.
 
-### T-shirts
+### A billboard or banner in your size
 
-There are six T-shirt mockups. One is a real photo of a shirt on a hanger. Two show the front and the back side by side, one plain and one with a ribbed collar. Hang them on beech, walnut, white, black or wire hangers, or on none. All three can have any background. Three show the shirt worn by a mannequin: in a studio, in a shop, and from both sides. When a photo shows both sides and you add a single design, the back can stay plain or carry the same design.
+Type the width and height of your design under **Billboard size** or **Banner size**, in metres, feet, pixels or any other unit, and the board takes that shape. **Match my image** reads the size from your image. Your design is never stretched: if its shape is different from the board's, it is cropped or shown whole, as you choose under **Image fit**. A billboard can be anything from three times as tall as it is wide to eight times as wide as it is tall, and a banner from about 55 to 245 cm wide at 200 cm tall.
 
-**[T-shirt in 3D](https://robxc.github.io/mockup-maker/studio/shirt/)** lets you turn a shirt round, drag your designs onto the front, back, sides and sleeves, and save a picture or a short clip.
+### T-shirts, shirts, a vest, a cap and a hard hat
+
+There are seventeen clothing mockups. One is a real photo of a T-shirt on a hanger. Five show the front and the back side by side: a plain T-shirt, one with a ribbed collar, a golf shirt, a long-sleeved button-up shirt and a pocket vest. Hang them on beech, walnut, white, black or wire hangers, or on none. All six can have any background. Three show the shirt worn by a mannequin: in a studio, in a shop, and from both sides. A cap and a hard hat each show their front, side and back together, and there is one of each on its own. When a photo shows both sides and you add a single design, the back can stay plain or carry the same design.
+
+**Print places** sets where your design goes: large on the front, small on the left or right chest, or on the left or right sleeve. Pick as many as you like, for example a logo on the chest and a large print on the back. With more than one image, each place can have its own. The button-up shirt and the vest leave out the places where buttons, a zip or missing sleeves would be in the way.
+
+**[T-shirt in 3D](https://robxc.github.io/mockup-maker/studio/shirt/)** lets you turn a shirt round, drag your designs onto the front, back, chest, sides and sleeves, and save a picture or a short clip.
 
 ### Theme
 
@@ -87,11 +99,11 @@ Drag the divider to resize the picture and the settings, or focus it and use the
 
 ## More scenes and custom images
 
-Nearly every scene is modelled, lit and rendered in Blender, and more are coming. Want your own product or scene? You can [ask for a custom Blender image](https://robert-showcase.vercel.app/#contact), for a fee.
+Most scenes are modelled, lit and rendered in Blender, and more are coming. Want your own product or scene? You can [ask for a custom Blender image](https://robert-showcase.vercel.app/#contact), for a fee.
 
 ## How the photos work
 
-The scenes were modelled and lit in Blender, apart from the T-shirt on a hanger, which is a real photo, and the front and back pairs, which were cut out of pictures and hung on Blender hangers. All are separated into the same layers. Each render was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
+The scenes were modelled and lit in Blender, apart from the T-shirt on a hanger, which is a real photo, and the front and back pairs, the caps and the hard hats, which were cut out of pictures made and sharpened with ChatGPT. The pairs hang on Blender hangers. All are separated into the same layers. Each render was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
 
 ```
 picture = black + artwork × (white − black)
@@ -195,7 +207,8 @@ Mockup Maker is free to use, also for paid work, under the [Mockup Maker Licence
 - The pictures you make with it are yours. You can publish and sell them, with no credit needed.
 - You can run a copy on your own computer and change it for yourself.
 - You can't sell or share the tool, host a copy for others, or take the blank mockups out of it.
+- It is free today, but any mockup or feature may become paid later. Pictures you have already made stay yours.
 
-The [Mockup Gallery](#mockup-gallery) in `src/` has its own [MIT licence](src/LICENSE), so you can copy it into any project. Versions published before this licence was added stay under the MIT licence.
+The [Mockup Gallery](#mockup-gallery) in `src/` has its own [MIT licence](src/LICENSE), so you can copy it into any project. Versions up to commit `452e056` stay under the MIT licence.
 
 Want to do something else with it? [Ask me](https://robert-showcase.vercel.app/#contact).
