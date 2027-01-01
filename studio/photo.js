@@ -37,7 +37,7 @@ precision highp float;
 uniform sampler2D white, black, masks, wall, placed0, placed1, placed2, backdrop;
 uniform vec3 average, tint;
 uniform vec4 spread;
-uniform float wallOn, cutout, shadowOn, exposure;
+uniform float wallOn, cutout, shadow, exposure, folds, evenLight;
 in vec2 uv;
 out vec4 colour;
 
@@ -48,13 +48,17 @@ void main() {
   // Away from the artwork, the difference between the renders is light bouncing off it.
   art = covered > 0.02 ? art / covered : average;
   vec3 dark = texture(black, uv).rgb;
-  vec3 lit = dark + art * max(texture(white, uv).rgb - dark, 0.0);
+  vec3 given = max(texture(white, uv).rgb - dark, 0.0);
+  // Cloth is lighter and darker than its own average where it folds. This moves it closer or further away.
+  float fold = clamp(given.g / max(covered, 0.02) / evenLight, 0.05, 2.0);
+  given *= mix(1.0, pow(fold, folds - 1.0), min(covered, 1.0));
+  vec3 lit = dark + art * given;
   vec2 behind = texture(wall, uv).rg;
   if (cutout > 0.5) {
     // A daylight photo is brighter than the renders the grades were balanced for.
     lit *= exposure;
     // The renders end at the edge of the subject, and the rest of the picture is the backdrop.
-    vec3 back = texture(backdrop, spread.xy + uv * spread.zw).rgb * mix(1.0, pow(behind.g, 1.9), shadowOn);
+    vec3 back = texture(backdrop, spread.xy + uv * spread.zw).rgb * pow(behind.g, 1.9 * shadow);
     lit += back * behind.r * mix(vec3(1.0), tint, wallOn);
   } else {
     lit *= mix(vec3(1.0), tint, behind.r * wallOn);
@@ -144,6 +148,23 @@ function program(gl, vertex, fragment) {
 }
 
 const linear = (value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+
+/** How much light the cloth gets on average, so its folds can be made softer or deeper around it. */
+function evenLight({ white, masks }) {
+  const [lit, cloth] = [white, masks].map((image) => {
+    const ctx = Object.assign(document.createElement("canvas"), { width: 96, height: 96 }).getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0, 96, 96);
+    return ctx.getImageData(0, 0, 96, 96).data;
+  });
+  let sum = 0;
+  let count = 0;
+  for (let at = 0; at < lit.length; at += 4) {
+    if (cloth[at] + cloth[at + 1] + cloth[at + 2] < 250) continue;
+    sum += linear(lit[at + 1] / 255);
+    count++;
+  }
+  return count ? sum / count : 1;
+}
 
 const linearHex = (hex) => [1, 3, 5].map((at) => linear(parseInt(hex.slice(at, at + 2), 16) / 255));
 
@@ -264,7 +285,7 @@ export function createPhotographer() {
     });
     const colours = [view.white, view.black].map((image) => texture(image, gl.SRGB8_ALPHA8));
     const plain = [view.masks, view.wall ?? new ImageData(1, 1)].map((image) => texture(image, gl.RGBA8));
-    kept = { view, slots, textures: [...colours, ...plain] };
+    kept = { view, slots, textures: [...colours, ...plain], evenLight: view.meta.fabric ? evenLight(view) : 1 };
     return kept;
   }
 
@@ -293,10 +314,11 @@ export function createPhotographer() {
    *   On a scene made of cloth, `paper` is the colour of the cloth.
    * @param {{width: number, height: number, images: CanvasImageSource[], fit: "fill" | "all",
    *   paper: string, wall: string | null, backdrop?: {image: TexImageSource | null, shadow: boolean,
-   *   fixed?: boolean}, look: string, brightness: number, warmth: number}} options
+   *   fixed?: boolean}, look: string, brightness: number, warmth: number, folds?: number,
+   *   shadow?: number}} options `folds` and `shadow` are 1 as photographed, and 0 for none.
    */
-  function take(view, { width, height, images, fit, paper, wall, backdrop, look, brightness, warmth }) {
-    const { slots, textures } = load(view);
+  function take(view, { width, height, images, fit, paper, wall, backdrop, look, brightness, warmth, folds = 1, shadow = 1 }) {
+    const { slots, textures, evenLight } = load(view);
     gl.activeTexture(gl.TEXTURE0);
     slots.forEach((slot, index) => placeArtwork(slot, images[index % images.length], fit, paper, view.meta));
 
@@ -331,7 +353,9 @@ export function createPhotographer() {
     gl.uniform4f(u.spread, ...spread);
     gl.uniform1f(u.cutout, view.meta.cutout ? 1 : 0);
     gl.uniform1f(u.exposure, view.meta.exposure ?? 1);
-    gl.uniform1f(u.shadowOn, backdrop?.shadow ? 1 : 0);
+    gl.uniform1f(u.shadow, backdrop?.shadow ? shadow : 0);
+    gl.uniform1f(u.folds, view.meta.fabric ? folds : 1);
+    gl.uniform1f(u.evenLight, evenLight);
     const tint = wall ? linearHex(wall) : [1, 1, 1];
     gl.uniform3f(u.tint, ...tint);
     gl.uniform1f(u.wallOn, wall && view.wall ? 1 : 0);

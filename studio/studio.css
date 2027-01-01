@@ -148,9 +148,9 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
 @media (hover: hover) { .tile:hover span { color: var(--text); } }
 .tile :checked + * { outline: 3px solid var(--mark); outline-offset: 2px; }
 .tile :checked ~ span { color: var(--text); font-weight: 700; }
-#looks, #backdrops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; padding-top: 5px; }
-#backdrops :is(img, .plain) { aspect-ratio: 4 / 3; }
-#backdrops .plain { display: block; border-radius: 6px; background: #dedbd5; }
+#looks, #backdrops, #hangers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; padding-top: 5px; }
+:is(#backdrops, #hangers) :is(img, .plain) { aspect-ratio: 4 / 3; }
+:is(#backdrops, #hangers) .plain { display: block; border-radius: 6px; background: #dedbd5; }
 #backdrop-group .drop { margin-top: 14px; }
 
 .button, .choice span {
@@ -224,6 +224,7 @@ header a.button { text-decoration: none; }
 
 .light { display: grid; gap: 4px; }
 .light label { display: grid; grid-template-columns: 80px minmax(0, 1fr) 40px; align-items: center; gap: 12px; min-height: 44px; }
+.light label[hidden] { display: none; }
 .light output { text-align: right; font-variant-numeric: tabular-nums; }
 .light .button { justify-self: start; margin-top: 6px; }
 
@@ -291,7 +292,7 @@ select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(-
   .size { grid-column: auto; }
 }
 @container panel (min-width: 900px) {
-  #looks, #backdrops { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #looks, #backdrops, #hangers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 /*
@@ -356,8 +357,8 @@ select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(-
   .download select { font-size: 16px; }
   .download .segments span { min-height: 38px; }
   /* Small pictures run along one line to swipe through. */
-  #looks, #backdrops { display: flex; gap: 10px; margin: 0 -16px; padding: 5px 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  :is(#looks, #backdrops) .tile { flex: none; width: 92px; text-align: center; }
+  #looks, #backdrops, #hangers { display: flex; gap: 10px; margin: 0 -16px; padding: 5px 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  :is(#looks, #backdrops, #hangers) .tile { flex: none; width: 92px; text-align: center; }
 
   .tabs { display: flex; flex: none; margin-top: auto; padding-bottom: env(safe-area-inset-bottom, 0px); border-top: 1px solid var(--line); }
   .tabs > div { position: relative; display: flex; flex: 1; min-width: 0; padding-left: 7px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }

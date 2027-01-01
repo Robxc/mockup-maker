@@ -4,7 +4,7 @@ import { createGallery } from "./gallery.js";
 import { createPhotographer } from "./photo.js";
 import { createPanels } from "./panels.js";
 import { createTheme } from "./theme.js";
-import { backdrops, isReady, openBackdrop, openImage, openSample, openScene, scenes } from "./scenes.js";
+import { backdrops, hangers, isReady, openBackdrop, openImage, openSample, openScene, posed, scenes } from "./scenes.js";
 
 const $ = (selector) => document.querySelector(selector);
 const panel = $("#panel");
@@ -44,6 +44,9 @@ function settings() {
     look: panel.elements.look.value,
     brightness: $("#brightness").value / 100,
     warmth: $("#warmth").value / 100,
+    // Folds never go quite flat, or the shirt would look like paper.
+    folds: 1 + $("#folds").value * ($("#folds").value < 0 ? 0.0075 : 0.009),
+    shadow: 1 + $("#shadow").value / 100,
   };
 }
 
@@ -61,8 +64,7 @@ const unprinted = Object.assign(document.createElement("canvas"), { width: 1, he
 const frontOnly = () => Boolean(scenes[scene()].back) && own.length === 1;
 const designs = () => (frontOnly() && panel.elements.back.value === "plain" ? [own[0], unprinted] : own);
 
-// Which picture of the scene to use: wide or tall, with or without a hanger.
-const pose = (id, framing) => (scenes[id].hanger && panel.elements.hanger.value === "show" ? `${framing}-hanger` : framing);
+const pose = (id, framing) => posed(id, framing, panel.elements.hanger.value);
 
 // The picture behind the scene, for the scenes that are cut out.
 function behind(id, framing, small) {
@@ -173,6 +175,8 @@ function showControls() {
   $("#hanger-group").hidden = !scenes[scene()].hanger;
   $("#backdrop-group").hidden = !scenes[scene()].backdrops;
   $("#wall-group").hidden = !tint;
+  $("#folds").parentElement.hidden = !cloth;
+  showShadow();
   for (const choice of panel.querySelectorAll("[name=backdrop]")) choice.parentElement.hidden = choice.value !== "own" && !scenes[scene()].backdrops?.includes(choice.value);
   showSizes();
   const used = Math.min(own.length, count);
@@ -182,6 +186,9 @@ function showControls() {
       : `${used} ${used === 1 ? "image" : "images"} in use. Pick one to move it to the front. Best ${sizes.length > 1 ? "sizes" : "size"}:`
     : `Showing samples. Add ${count === 1 ? "one image" : `up to ${count} images`} at ${sizes.length > 1 ? "these sizes" : "this size"} for the sharpest result.`;
 }
+
+// The concrete wall is part of its photo, so the shadow on it cannot change.
+const showShadow = () => ($("#shadow").parentElement.hidden = !scenes[scene()].backdrops || panel.elements.backdrop.value === "concrete");
 
 function showThumbs() {
   $("#thumbs").replaceChildren(
@@ -319,6 +326,11 @@ addChoices($("#backdrops"), "backdrop", backdrops, (key) =>
   key === "plain" ? `<i class="plain" aria-hidden="true"></i>` : `<img src="backdrops/${key}-thumb.webp" width="144" height="108" alt="" loading="lazy">`,
 );
 
+addChoices($("#hangers"), "hanger", hangers, (key) =>
+  key === "none" ? `<i class="plain" aria-hidden="true"></i>` : `<img src="hangers/${key}.webp" width="144" height="108" alt="" loading="lazy">`,
+);
+panel.elements.hanger.value = "beech";
+
 const backdropFile = $("#backdrop-file");
 backdropFile.addEventListener("change", async () => {
   const [file] = backdropFile.files;
@@ -333,6 +345,7 @@ backdropFile.addEventListener("change", async () => {
     $("#backdrops [value=own]")?.closest("label").remove();
     addChoices($("#backdrops"), "backdrop", { own: { label: "Yours" } }, () => `<img src="${address}" width="144" height="108" alt="">`);
     panel.elements.backdrop.value = hung = "own";
+    showShadow();
     say("Your background is in place.");
     refresh();
   } catch {
@@ -352,7 +365,7 @@ async function fitted(image, longest = 3200) {
   return canvas;
 }
 
-const dials = [$("#brightness"), $("#warmth")];
+const dials = ["#brightness", "#warmth", "#folds", "#shadow"].map($);
 function showLight() {
   for (const dial of dials) {
     const value = Number(dial.value);
@@ -461,7 +474,10 @@ document.addEventListener("input", (event) => {
   if (event.target === files || event.target === backdropFile || name === "format") return;
   if (dials.includes(event.target)) showLight();
   if (event.target.closest("#cloth-group")) dyed = true;
-  if (name === "backdrop") hung = event.target.value;
+  if (name === "backdrop") {
+    hung = event.target.value;
+    showShadow();
+  }
   if (name === "scene") {
     chooseScene();
     opened = scene();

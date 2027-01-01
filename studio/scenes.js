@@ -29,6 +29,7 @@ export const scenes = {
   frames: { label: "Framed posters", kind: "signs", words: "poster art print gallery wall picture photo", tint: true, slots: 3, sizes: [["Left", 1400, 2100], ["Middle", 2100, 1400], ["Right", 1400, 2100]], fit: "fill", samples: ["lake", "rain", "moth"].map((name) => `../demo/posters/${name}.webp`) },
   tshirt: { label: "T-shirt", kind: "clothing", words: "tee top shirt hanger hanging merch fashion real photo print", tint: true, cloth: "#f3f1ec", backdrops: ["concrete", ...walls], slots: 1, sizes: [["Print", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp"] },
   "tshirt-pair": { label: "T-shirt, front and back", kind: "clothing", words: "tee top shirt merch fashion both sides pair hanger hanging floating print", tint: true, hanger: true, wall: "#c9ccd1", cloth: "#f3f1ec", back: true, backdrops: ["plain", ...walls], slots: 2, sizes: [["Front", 2400, 3200], ["Back", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp", "samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp", "samples/tee-fish.webp"] },
+  "tshirt-ribbed": { label: "T-shirt, ribbed collar", kind: "clothing", words: "front back rib heavy cotton tee top shirt merch fashion both sides pair hanger hanging floating print", tint: true, hanger: true, wall: "#d8c9b4", cloth: "#f3f1ec", back: true, backdrops: ["plain", ...walls], slots: 2, sizes: [["Front", 2400, 3200], ["Back", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp", "samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp", "samples/tee-fish.webp"] },
   "tshirt-mannequin-studio": { label: "Mannequin, studio", kind: "clothing", words: "tshirt t-shirt tee shirt worn model merch fashion print", tint: true, cloth: "#1b1b1d", slots: 1, sizes: [["Print", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp"] },
   "tshirt-mannequin-shop": { label: "Mannequin, shop", kind: "clothing", words: "tshirt t-shirt tee shirt worn model merch fashion store print", cloth: "#f3f1ec", slots: 1, sizes: [["Print", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp"] },
   "tshirt-mannequin-pair": { label: "Mannequin, both sides", kind: "clothing", words: "tshirt t-shirt tee shirt worn model merch fashion front back print", cloth: "#1b1b1d", back: true, slots: 2, sizes: [["Front", 2400, 3200], ["Back", 2400, 3200]], fit: "all", samples: ["samples/tee-sun.webp", "samples/tee-sun.webp"], darkSamples: ["samples/tee-radio.webp", "samples/tee-fish.webp"] },
@@ -60,6 +61,16 @@ export const backdrops = {
   "blue-metal": { label: "Blue metal" },
   "lilac-wall": { label: "Lilac wall" },
   plain: { label: "Plain colour" },
+};
+
+// What a shirt with `hanger` can hang on. Each has its own pictures, and "none" leaves it floating.
+export const hangers = {
+  beech: { label: "Beech" },
+  walnut: { label: "Walnut" },
+  white: { label: "White" },
+  black: { label: "Black" },
+  wire: { label: "Wire" },
+  none: { label: "No hanger" },
 };
 
 const kept = new Map();
@@ -94,13 +105,16 @@ const ready = new Set();
 /** Whether a scene can be shown at once. */
 export const isReady = (id, framing, small = false) => ready.has(`${id}/${framing}${small ? "-small" : ""}`);
 
+/** Which pictures of a scene to use, from the wide or the tall camera: with a hanger, or without. */
+export const posed = (id, framing, hanger) => (scenes[id].hanger && hanger !== "none" ? `${framing}-${hanger}` : framing);
+
+/** All the pictures a scene has. */
+export const framings = (id) => ["wide", "tall"].flatMap((framing) => [...new Set(Object.keys(hangers).map((hanger) => posed(id, framing, hanger)))]);
+
 /**
  * Loads the renders for a scene, from the wide or the tall camera. The small ones are
  * far lighter and sharp enough for the page; downloads use the full ones.
  */
-/** The pictures a scene has: wide and tall, and the same with a hanger for shirts that can have one. */
-export const framings = (id) => ["wide", "tall"].flatMap((framing) => [framing, ...(scenes[id].hanger ? [`${framing}-hanger`] : [])]);
-
 export function openScene(id, framing, small = false) {
   const key = `${id}/${framing}${small ? "-small" : ""}`;
   if (!kept.has(key)) {

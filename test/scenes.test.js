@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { entries, matches, sources } from "../studio/gallery.js";
-import { backdrops, framings, kinds, scenes } from "../studio/scenes.js";
+import { backdrops, framings, hangers, kinds, scenes } from "../studio/scenes.js";
 
 test("only shirts that can have a hanger have pictures with one", () => {
   assert.deepEqual(framings("tshirt"), ["wide", "tall"]);
-  assert.deepEqual(framings("tshirt-pair"), ["wide", "wide-hanger", "tall", "tall-hanger"]);
+  assert.deepEqual(new Set(framings("tshirt-pair")), new Set(["wide", "tall"].flatMap((framing) => [framing, ...["beech", "walnut", "white", "black", "wire"].map((hanger) => `${framing}-${hanger}`)])));
+  for (const name of Object.keys(hangers)) assert.ok(name === "none" || existsSync(new URL(`../studio/hangers/${name}.webp`, import.meta.url)), `${name} has no picture`);
 });
 
 test("the size we ask for has the shape of the place it goes", () => {

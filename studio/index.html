@@ -146,9 +146,8 @@ document.documentElement.dataset.view = location.hash.length > 1 ? "edit" : "gal
 
       <details id="hanger-group" data-tab="Hanger" open hidden>
         <summary>Hanger</summary>
-        <fieldset class="segments" aria-label="Hanger">
-          <label><input type="radio" name="hanger" value="show" checked><span>Show</span></label>
-          <label><input type="radio" name="hanger" value="hide"><span>Hide</span></label>
+        <fieldset aria-label="Hanger">
+          <div id="hangers"></div>
         </fieldset>
       </details>
 
@@ -172,6 +171,8 @@ document.documentElement.dataset.view = location.hash.length > 1 ? "edit" : "gal
         <fieldset class="light" aria-label="Light">
           <label>Brightness <input id="brightness" type="range" min="-100" max="100" value="0"><output for="brightness">0</output></label>
           <label>Warmth <input id="warmth" type="range" min="-100" max="100" value="0"><output for="warmth">0</output></label>
+          <label hidden>Folds <input id="folds" type="range" min="-100" max="100" value="0"><output for="folds">0</output></label>
+          <label hidden>Shadow <input id="shadow" type="range" min="-100" max="100" value="0"><output for="shadow">0</output></label>
           <button id="light-reset" class="button quiet" type="button" disabled>Reset light</button>
         </fieldset>
       </details>
