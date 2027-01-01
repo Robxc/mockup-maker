@@ -1,21 +1,67 @@
-MIT License
+Mockup Maker Licence
+Version 1.0, January 2027
 
-Copyright (c) 2026 Robert
+Copyright (c) 2026-2027 Robert. All rights reserved, except as set out below.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+"Mockup Maker" means everything in this project: its code, pages, scenes, blank
+mockup pictures, 3D models and samples, apart from the parts listed in section 5.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. What you may do
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+You may, free of charge:
+
+- use Mockup Maker in your browser, for personal or paid work;
+- download a copy and run it on your own computers, for your own use;
+- change your own copy, for your own use.
+
+2. The pictures you make are yours
+
+The author claims no rights in the designs you add. You may use, publish and
+sell the finished pictures and clips you make with Mockup Maker, including in
+paid client work, with no fee and no credit needed.
+
+A finished picture is one that shows your own design or colour choice. This
+section does not let you pass on a blank mockup, or a picture made so that
+other people can put their own designs on it.
+
+3. What you may not do
+
+Without the author's written permission, you may not:
+
+- sell, rent, share or republish Mockup Maker or any part of it, changed or not;
+- host a copy for other people to use, or offer it as a service;
+- take the blank mockup pictures, layers, scenes or 3D models out of it for use
+  in another tool, template, stock library or mockup product;
+- remove or change this licence or the copyright notices.
+
+If you break these rules, your permission to use Mockup Maker ends.
+
+4. Asking for permission
+
+Want to do something this licence does not allow? Ask at
+https://robert-showcase.vercel.app/#contact
+
+5. Parts with their own licence
+
+These keep their own terms, and nothing above limits them:
+
+- the Mockup Gallery component in src/: MIT licence, see src/LICENSE
+- three.js in studio/shirt/three/: MIT licence, see studio/shirt/three/LICENSE
+- the Archivo typeface in demo/fonts/: SIL Open Font License, see
+  demo/fonts/OFL.txt
+- original surface scans and room light from Poly Haven: CC0
+
+6. Earlier versions
+
+Versions published before this licence was added were released under the MIT
+licence. They stay under it. This licence covers this version and later ones.
+
+Rights you have by law, or under the terms of the site that hosts this project,
+such as viewing and forking it on GitHub, are not affected.
+
+7. No warranty
+
+MOCKUP MAKER IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. AS FAR AS THE LAW ALLOWS, THE AUTHOR IS NOT LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM MOCKUP MAKER OR ITS USE.

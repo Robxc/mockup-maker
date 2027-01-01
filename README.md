@@ -124,7 +124,7 @@ A web component that hangs your images as framed posters under a moving lamp. No
 
 ### Use it
 
-Copy the two files in `src/` into your project, then put images inside the tag:
+Copy the files in `src/` into your project, including its licence, then put images inside the tag:
 
 ```html
 <script type="module" src="mockup-gallery.js"></script>
@@ -188,4 +188,14 @@ The T-shirt in 3D is drawn with [three.js](https://threejs.org) under the [MIT l
 
 Surface scans and room light come from [Poly Haven](https://polyhaven.com) (CC0).
 
-[MIT licence](LICENSE).
+## Licence
+
+Mockup Maker is free to use, also for paid work, under the [Mockup Maker Licence](LICENSE). In short:
+
+- The pictures you make with it are yours. You can publish and sell them, with no credit needed.
+- You can run a copy on your own computer and change it for yourself.
+- You can't sell or share the tool, host a copy for others, or take the blank mockups out of it.
+
+The [Mockup Gallery](#mockup-gallery) in `src/` has its own [MIT licence](src/LICENSE), so you can copy it into any project. Versions published before this licence was added stay under the MIT licence.
+
+Want to do something else with it? [Ask me](https://robert-showcase.vercel.app/#contact).
