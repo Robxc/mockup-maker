@@ -29,7 +29,7 @@ Want to present a whole website or app, with its description and links? Use [Liv
 
 ## Make a mockup
 
-1. Choose a scene.
+1. Choose a mockup from the gallery. Search for it, or filter by screens, signs and posters, clothing, or print and gifts.
 2. Add your images as JPG, PNG, WebP or SVG.
 3. Pick a colour grade, then set the brightness and warmth.
 4. Choose a size and download a PNG or JPG.
@@ -61,7 +61,7 @@ Other shapes work too. **Fill the space** crops the edges, and **Show all of it*
 
 ### T-shirts
 
-There are seven T-shirt scenes. Four show the shirt on a hanger: a real photo, one in sunlight, one on painted brick, and one that shows the front and the back. Three show it worn by a mannequin: in a studio, in a shop, and from both sides. When a scene shows both sides and you add a single design, the back can stay plain or carry the same design.
+There are four T-shirt photos. One is a real photo of a shirt on a hanger, and it can have any background. Three show the shirt worn by a mannequin: in a studio, in a shop, and from both sides. When a photo shows both sides and you add a single design, the back can stay plain or carry the same design.
 
 **[T-shirt in 3D](https://robxc.github.io/mockup-maker/studio/shirt/)** lets you turn a shirt round, drag your designs onto the front, back, sides and sleeves, and save a picture or a short clip.
 
@@ -69,15 +69,19 @@ There are seven T-shirt scenes. Four show the shirt on a hanger: a real photo, o
 
 The **Theme** menu switches between dark, light and matching your device, and sets the accent colour. Any colour works: the page picks readable text for it and adjusts outlines so they can be seen.
 
+### Links
+
+Every mockup has its own address, so you can bookmark or share one: [`studio/#mug`](https://robxc.github.io/mockup-maker/studio/#mug) opens the mug straight away.
+
 ### Panels
 
-Drag the divider to resize the picture and the settings, or focus it and use the arrow keys. Double-click it to reset. Sections fold, and your layout is remembered on your device.
+Drag the divider to resize the picture and the settings, or focus it and use the arrow keys. Double-click it to reset. Sections fold, and your layout is remembered on your device. On a phone or a small tablet the settings are tabs at the bottom instead: tap one to open it, and tap it again to give the whole screen to the picture.
 
 ### Choices
 
 - **Colour grades:** Golden hour, Clean studio, Faded film, Moody, and Black and white.
 - **Shirt colour:** white, black, grey, navy, forest green, red, sand or any colour you like.
-- **Background:** behind the photographed T-shirt, choose concrete, plaster, brick, white brick, wood or a plain colour, or add your own photo.
+- **Background:** behind the real T-shirt photo, choose from 18 walls, such as window light, a terrace, palm shade, stone, concrete, brick, green tiles, painted boards, wood slats and blue metal. Or pick a plain colour, or add your own photo.
 - **Wall colour:** on every indoor scene with a painted wall, and on the shop sign.
 - **Download sizes:** landscape 2400 × 1600, square 2000 × 2000, portrait 1600 × 2000 and story 1080 × 1920.
 
@@ -87,7 +91,7 @@ Nearly every scene is modelled, lit and rendered in Blender, and more are coming
 
 ## How the photos work
 
-The scenes were modelled and lit in Blender, apart from the first T-shirt, which is a real photo separated into the same layers. Each render was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
+The scenes were modelled and lit in Blender, apart from the T-shirt on a hanger, which is a real photo separated into the same layers. Each render was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
 
 ```
 picture = black + artwork × (white − black)
@@ -100,6 +104,7 @@ The page shows a light preview of each scene and only fetches the full-size rend
 | File | What it does |
 | --- | --- |
 | [`studio/scenes.js`](studio/scenes.js) | The list of scenes, their image sizes, and loading |
+| [`studio/gallery.js`](studio/gallery.js) | The gallery people start in, with its search and filters |
 | [`studio/pack-scenes.js`](studio/pack-scenes.js) | Makes the files of a new scene small. Run it with Node after adding one |
 | [`studio/looks.js`](studio/looks.js) | The colour grades |
 | [`studio/photo.js`](studio/photo.js) | Puts the artwork into the photo and grades it |

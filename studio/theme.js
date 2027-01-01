@@ -63,6 +63,8 @@ export function createTheme() {
     ].join(";");
     root.dataset.mode = theme.mode;
     root.style.cssText = css;
+    // The bar above the page on a phone takes the page's own colour.
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).backgroundColor;
     try {
       localStorage.setItem(key, JSON.stringify({ ...theme, css }));
     } catch {

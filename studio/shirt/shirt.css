@@ -44,7 +44,7 @@
 #samples { display: flex; gap: 10px; }
 #samples[hidden] { display: none; }
 .sample { width: 64px; height: 64px; padding: 4px; border: 1px solid var(--edge); border-radius: 8px; cursor: pointer; }
-.sample:hover { border-color: var(--text); }
+@media (hover: hover) { .sample:hover { border-color: var(--text); } }
 .sample img { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 #unpicked { color: var(--soft); }
@@ -67,14 +67,15 @@
   #shirt, .stage:not([aria-busy]) #still { transition: none; }
 }
 /* Keep these the same as in studio.css. */
-@media (max-width: 900px) and (orientation: portrait), (max-width: 560px) {
-  main { grid-template-rows: clamp(30dvh, var(--stage, 54dvh), 70dvh) auto minmax(0, 1fr); }
+@media (max-width: 900px) and (orientation: portrait), (max-width: 560px), (max-height: 560px) {
+  :root { --strip: 54px; }
+  /* A shirt is tall, so here the settings take less. */
+  form { --most: max(190px, 30dvh); }
   #view { border-radius: 0; }
-  .views { padding-top: 6px; }
+  .views { padding: 5px; }
 }
-@media (max-width: 560px) {
-  #status { padding-inline: 12px; }
-}
-@media (max-height: 560px) {
-  .views { padding-top: 4px; }
+@media (max-height: 560px) and (min-width: 561px) {
+  form { --most: none; }
+  .views { flex-direction: column; justify-content: flex-start; width: 86px; padding: 6px 0 6px 10px; }
+  .views .button { padding: 4px 6px; line-height: 1.2; }
 }

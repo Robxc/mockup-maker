@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Put your pictures on a 3D T-shirt, front, back and sides, turn it round, and save a picture or a short clip. Free, and nothing is uploaded.">
 <title>T-shirt in 3D | Mockup Maker</title>
 <link rel="icon" href="../logo.svg" type="image/svg+xml">
@@ -15,6 +15,7 @@ try {
   document.documentElement.style.cssText = css;
 } catch {}
 </script>
+<meta name="theme-color" content="#0f1113">
 <link rel="stylesheet" href="../studio.css">
 <link rel="stylesheet" href="shirt.css">
 <script>
@@ -29,9 +30,11 @@ const shirtModel = fetch("shirt.bin");
 </head>
 <body>
 <header>
-  <h1>Mockup Maker</h1>
+  <div class="brand">
+    <a id="back" class="button quiet" href="../index.html">All mockups</a>
+    <h1>Mockup Maker</h1>
+  </div>
   <nav aria-label="Page">
-    <a class="button quiet" href="../index.html">Photo<span>&nbsp;scenes</span></a>
     <button type="button" class="button quiet" popovertarget="theme">Theme</button>
     <button id="toggle" type="button" class="button quiet" aria-expanded="true" aria-controls="panel">Hide settings</button>
   </nav>
@@ -74,7 +77,7 @@ const shirtModel = fetch("shirt.bin");
 
   <form id="panel" aria-label="Settings">
     <div class="settings">
-      <details id="picture-group" open>
+      <details id="picture-group" class="now" data-tab="Pictures" open>
         <summary>Your pictures</summary>
         <div class="images">
           <label class="drop"><input id="files" type="file" accept="image/*" multiple><span>Add pictures</span><small>or drop or paste them anywhere</small></label>
@@ -84,7 +87,7 @@ const shirtModel = fetch("shirt.bin");
         </div>
       </details>
 
-      <details id="place-group" open>
+      <details id="place-group" data-tab="Place" open>
         <summary>Place and size</summary>
         <p id="unpicked">Choose a picture to place it.</p>
         <fieldset id="placing" class="light" aria-label="Place and size" hidden>
@@ -106,7 +109,7 @@ const shirtModel = fetch("shirt.bin");
         </fieldset>
       </details>
 
-      <details id="colour-group" open>
+      <details id="colour-group" data-tab="Colour" open>
         <summary>Shirt colour</summary>
         <fieldset class="swatches" aria-label="Shirt colour">
           <label class="swatch" style="--swatch:#f4f2ed"><input type="radio" name="colour" value="#f4f2ed" aria-label="White" checked><i></i></label>
@@ -121,7 +124,7 @@ const shirtModel = fetch("shirt.bin");
         </fieldset>
       </details>
 
-      <details id="backdrop-group" open>
+      <details id="backdrop-group" data-tab="Backdrop" open>
         <summary>Backdrop</summary>
         <fieldset class="segments" aria-label="Backdrop">
           <label><input type="radio" name="backdrop" value="dark" checked><span>Dark</span></label>
@@ -131,7 +134,7 @@ const shirtModel = fetch("shirt.bin");
       </details>
     </div>
 
-    <div class="download">
+    <div class="download" data-tab="Size">
       <label class="size"><span>Size</span>
         <select id="size">
           <option value="1600x2000">Portrait, 1600 × 2000</option>
@@ -146,6 +149,7 @@ const shirtModel = fetch("shirt.bin");
       </fieldset>
       <button id="download" class="button" type="button" disabled>Download</button>
     </div>
+    <div class="tabs"></div>
   </form>
 </main>
 </body>

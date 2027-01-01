@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Put your designs on laptops, phones, a tablet, a vintage TV or computer, a billboard, a banner, posters, a book, a T-shirt, business cards, a mug or a shop sign, and download the picture. Free, and nothing is uploaded.">
 <title>Mockup Maker</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -15,17 +15,18 @@ try {
   document.documentElement.style.cssText = css;
 } catch {}
 </script>
-<link rel="stylesheet" href="studio.css">
 <script>
-// Asks for the first scene at once. A preload link would do the same, but Safari then downloads it twice.
-var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
+// An address that names a mockup opens it at once. Any other one shows the gallery. See studio.js.
+document.documentElement.dataset.view = location.hash.length > 1 ? "edit" : "gallery";
 </script>
-<link rel="preload" as="image" href="scenes/laptop/wide-small-white.webp" fetchpriority="high">
-<link rel="preload" as="image" href="scenes/laptop/wide-small-black.webp" fetchpriority="high">
-<link rel="preload" as="image" href="scenes/laptop/wide-small-masks.webp" fetchpriority="high">
-<link rel="preload" as="image" href="scenes/laptop/wide-small-wall.webp" fetchpriority="high">
-<link rel="preload" as="image" href="samples/website.webp" fetchpriority="high">
+<meta name="theme-color" content="#0f1113">
+<link rel="stylesheet" href="studio.css">
+<link rel="preload" as="image" href="scenes/laptop/card.webp" imagesrcset="scenes/laptop/card-small.webp 400w, scenes/laptop/card.webp 720w" imagesizes="(max-width: 560px) 46vw, 340px" fetchpriority="high">
+<link rel="preload" as="image" href="scenes/billboard/card.webp" imagesrcset="scenes/billboard/card-small.webp 400w, scenes/billboard/card.webp 720w" imagesizes="(max-width: 560px) 46vw, 340px" fetchpriority="high">
+<link rel="preload" as="image" href="scenes/tshirt/card.webp" imagesrcset="scenes/tshirt/card-small.webp 400w, scenes/tshirt/card.webp 720w" imagesizes="(max-width: 560px) 46vw, 340px" fetchpriority="high">
+<link rel="preload" as="image" href="scenes/book/card.webp" imagesrcset="scenes/book/card-small.webp 400w, scenes/book/card.webp 720w" imagesizes="(max-width: 560px) 46vw, 340px" fetchpriority="high">
 <link rel="modulepreload" href="colour.js">
+<link rel="modulepreload" href="gallery.js">
 <link rel="modulepreload" href="looks.js">
 <link rel="modulepreload" href="photo.js">
 <link rel="modulepreload" href="mesh.js">
@@ -36,11 +37,14 @@ var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
 </head>
 <body>
 <header>
-  <h1>Mockup Maker</h1>
+  <div class="brand">
+    <a id="back" class="button quiet" href="./">All mockups</a>
+    <h1>Mockup Maker</h1>
+  </div>
   <nav aria-label="Page">
-    <a class="button quiet" href="shirt/index.html"><span>T-shirt in&nbsp;</span>3D</a>
-    <button type="button" class="button quiet" popovertarget="about">About</button>
-    <button type="button" class="button quiet" popovertarget="theme">Theme</button>
+    <a id="to-3d" class="button quiet" href="shirt/index.html"><span>T-shirt in&nbsp;</span>3D</a>
+    <button type="button" class="button quiet" popovertarget="about" data-wide>About</button>
+    <button type="button" class="button quiet" popovertarget="theme"><span data-wide>Theme</span><span data-compact>More</span></button>
     <button id="toggle" type="button" class="button quiet" aria-expanded="true" aria-controls="panel">Hide settings</button>
   </nav>
 </header>
@@ -58,6 +62,7 @@ var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
     <div class="picker" role="group" aria-label="Own accent colour"></div>
   </fieldset>
   <button id="theme-reset" class="button quiet" type="button">Reset theme</button>
+  <button type="button" class="button quiet" popovertarget="about" data-compact>About Mockup Maker</button>
 </div>
 
 <div id="about" popover role="dialog" aria-labelledby="about-title">
@@ -68,11 +73,26 @@ var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
   <button type="button" class="button quiet" popovertarget="about" popovertargetaction="hide">Close</button>
 </div>
 
+<section id="gallery" aria-labelledby="gallery-title">
+  <div class="find">
+    <h2 id="gallery-title">Choose a mockup</h2>
+    <label class="search"><span>Search mockups</span><input id="search" type="search" placeholder="Search: laptop, poster, logo…" autocomplete="off" enterkeyhint="search"></label>
+    <fieldset id="kinds" aria-label="Type of mockup"></fieldset>
+  </div>
+  <p class="count"><span id="found" role="status"></span><span id="ready" role="status"></span></p>
+  <ul id="cards"></ul>
+  <div id="none" hidden>
+    <p></p>
+    <button type="button" class="button">Show all mockups</button>
+  </div>
+  <p class="custom">Something missing? <a href="https://robert-showcase.vercel.app/#contact">Ask for a custom Blender image</a>, for a fee.</p>
+</section>
+
 <main>
   <section class="stage" aria-label="Preview">
     <canvas id="preview" role="img" aria-label="Mockup preview"></canvas>
     <p id="status" role="status">Your images never leave this device.</p>
-    <fieldset class="strip" aria-label="Scene">
+    <fieldset class="strip" aria-label="Similar mockups">
       <div id="scenes"></div>
     </fieldset>
   </section>
@@ -81,7 +101,7 @@ var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
 
   <form id="panel" aria-label="Settings">
     <div class="settings">
-      <details id="image-group" open>
+      <details id="image-group" class="now" data-tab="Images" open>
         <summary>Your images</summary>
         <div class="images">
           <label class="drop"><input id="files" type="file" accept="image/*" multiple><span>Add images</span><small>or drop them anywhere</small></label>
@@ -89,10 +109,11 @@ var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
           <p id="hint"></p>
           <dl id="sizes"></dl>
           <p id="shape"></p>
+          <p data-compact>Your images never leave this device.</p>
         </div>
       </details>
 
-      <details id="fit-group" open>
+      <details id="fit-group" data-tab="Fit" open>
         <summary>Image fit</summary>
         <fieldset class="segments" aria-label="Image fit">
           <label><input type="radio" name="fit" value="fill"><span>Fill the space</span></label>
@@ -100,7 +121,7 @@ var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
         </fieldset>
       </details>
 
-      <details id="cloth-group" open hidden>
+      <details id="cloth-group" data-tab="Colour" open hidden>
         <summary>Shirt colour</summary>
         <fieldset class="swatches" aria-label="Shirt colour">
           <label class="swatch" style="--swatch:#f3f1ec"><input type="radio" name="cloth" value="#f3f1ec" aria-label="White" checked><i></i></label>
@@ -115,7 +136,7 @@ var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
         </fieldset>
       </details>
 
-      <details id="back-group" open hidden>
+      <details id="back-group" data-tab="Back" open hidden>
         <summary>Back of the shirt</summary>
         <fieldset class="segments" aria-label="Back of the shirt">
           <label><input type="radio" name="back" value="plain" checked><span>Plain</span></label>
@@ -123,7 +144,7 @@ var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
         </fieldset>
       </details>
 
-      <details id="backdrop-group" open hidden>
+      <details id="backdrop-group" data-tab="Background" open hidden>
         <summary>Background</summary>
         <fieldset aria-label="Background">
           <div id="backdrops"></div>
@@ -131,14 +152,14 @@ var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
         </fieldset>
       </details>
 
-      <details id="look-group" open>
+      <details id="look-group" data-tab="Grade" open>
         <summary>Colour grade</summary>
         <fieldset aria-label="Colour grade">
           <div id="looks"></div>
         </fieldset>
       </details>
 
-      <details id="light-group" open>
+      <details id="light-group" data-tab="Light" open>
         <summary>Light</summary>
         <fieldset class="light" aria-label="Light">
           <label>Brightness <input id="brightness" type="range" min="-100" max="100" value="0"><output for="brightness">0</output></label>
@@ -147,7 +168,7 @@ var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
         </fieldset>
       </details>
 
-      <details id="wall-group" open>
+      <details id="wall-group" data-tab="Wall" open>
         <summary>Wall colour</summary>
         <fieldset class="swatches" aria-label="Wall colour">
           <label class="choice"><input type="radio" name="wall" value="" checked><span>As shot</span></label>
@@ -160,7 +181,7 @@ var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
       </details>
     </div>
 
-    <div class="download">
+    <div class="download" data-tab="Size">
       <label class="size"><span>Size</span>
         <select id="size">
           <option value="2400x1600">Landscape, 2400 × 1600</option>
@@ -175,6 +196,7 @@ var early = { "scenes/laptop/wide.json": fetch("scenes/laptop/wide.json") };
       </fieldset>
       <button id="download" class="button" type="button">Download</button>
     </div>
+    <div class="tabs"></div>
   </form>
 </main>
 </body>

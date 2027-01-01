@@ -1,5 +1,6 @@
 import { createPicker } from "./colour.js";
 import { looks } from "./looks.js";
+import { createGallery } from "./gallery.js";
 import { createPhotographer } from "./photo.js";
 import { createPanels } from "./panels.js";
 import { createTheme } from "./theme.js";
@@ -10,7 +11,15 @@ const panel = $("#panel");
 const preview = $("#preview");
 const stage = $(".stage");
 const status = $("#status");
+const root = document.documentElement;
+const editing = () => root.dataset.view === "edit";
 const files = $("#files");
+
+// Small screens show a message for a few seconds. One that has to be acted on stays.
+function say(words, stay = false) {
+  status.classList.toggle("stay", stay);
+  status.textContent = words;
+}
 createTheme();
 const picker = createPicker($("#picker"), "#a99bd6");
 const dye = createPicker($("#dye"), "#7a3b52");
@@ -18,6 +27,7 @@ const most = 12;
 let photographer = null;
 let own = [];
 let dyed = false;
+let hung = null;
 let ownBackdrop = null;
 
 const scene = () => panel.elements.scene.value;
@@ -25,10 +35,12 @@ const scene = () => panel.elements.scene.value;
 function settings() {
   const wall = panel.elements.wall.value;
   const cloth = panel.elements.cloth.value;
+  // A scene's own wall colour is for painted walls, not for the brick or wood behind a cut-out shirt.
+  const ownWall = (!scenes[scene()].backdrops || panel.elements.backdrop.value === "plain") && scenes[scene()].wall;
   return {
     fit: panel.elements.fit.value,
     paper: !scenes[scene()].cloth ? "#ffffff" : cloth === "custom" ? dye.hex : cloth,
-    wall: wall === "custom" ? picker.hex : wall || scenes[scene()].wall || null,
+    wall: wall === "custom" ? picker.hex : wall || ownWall || null,
     look: panel.elements.look.value,
     brightness: $("#brightness").value / 100,
     warmth: $("#warmth").value / 100,
@@ -77,7 +89,7 @@ function detail(width, height) {
 let waiting = 0;
 let latest = 0;
 function refresh() {
-  if (!photographer) return;
+  if (!photographer || !editing()) return;
   waiting ||= requestAnimationFrame(async () => {
     waiting = 0;
     const turn = ++latest;
@@ -96,15 +108,17 @@ function refresh() {
       clearTimeout(slow);
       stage.removeAttribute("aria-busy");
     };
+    const failed = status.classList.contains("stay");
     try {
       // On a big screen the light renders fill in until the full ones have arrived.
       if (!small && !isReady(scene(), width > height ? "wide" : "tall")) await show(true, 1200);
       if (turn === latest) await show(small, longest);
       if (turn !== latest) return;
+      if (failed) say("");
       clearTimeout(grading);
       grading = setTimeout(showGrades, 120, turn);
     } catch {
-      if (turn === latest) status.textContent = "This scene could not be loaded. Check your connection and choose it again.";
+      if (turn === latest) say("This scene could not be loaded. Check your connection and choose it again.", true);
     } finally {
       clearTimeout(slow);
       if (turn === latest) stage.removeAttribute("aria-busy");
@@ -155,6 +169,7 @@ function showControls() {
   $("#back-group").hidden = !frontOnly();
   $("#backdrop-group").hidden = !scenes[scene()].backdrops;
   $("#wall-group").hidden = !tint;
+  for (const choice of panel.querySelectorAll("[name=backdrop]")) choice.parentElement.hidden = choice.value !== "own" && !scenes[scene()].backdrops?.includes(choice.value);
   showSizes();
   const used = Math.min(own.length, count);
   $("#hint").textContent = own.length
@@ -198,6 +213,7 @@ function showThumbs() {
 }
 
 function update() {
+  $("#ready").textContent = own.length ? `${own.length === 1 ? "Your image is" : `Your ${own.length} images are`} ready. Choose where to show ${own.length === 1 ? "it" : "them"}.` : "";
   showThumbs();
   showControls();
   refresh();
@@ -208,7 +224,7 @@ async function add(list) {
   const chosen = [...list].slice(0, room);
   if (!list.length) return;
   if (!room) {
-    status.textContent = `You can use up to ${most} images. Remove one first.`;
+    say(`You can use up to ${most} images. Remove one first.`);
     return;
   }
   const loaded = await Promise.all(
@@ -226,13 +242,15 @@ async function add(list) {
   own.push(...good);
   const failed = chosen.length - good.length;
   const extra = list.length - chosen.length;
-  status.textContent = [
-    good.length && `${good.length} ${good.length === 1 ? "image" : "images"} added.`,
-    failed && `${failed} could not be opened. Try JPG, PNG, WebP or SVG.`,
-    extra && `${extra} left out, because the limit is ${most}.`,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  say(
+    [
+      good.length && `${good.length} ${good.length === 1 ? "image" : "images"} added.`,
+      failed && `${failed} could not be opened. Try JPG, PNG, WebP or SVG.`,
+      extra && `${extra} left out, because the limit is ${most}.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
   update();
 }
 
@@ -259,7 +277,7 @@ async function download() {
   const button = $("#download");
   const format = panel.elements.format.value;
   button.disabled = true;
-  status.textContent = "Making your full-size picture…";
+  say("Making your full-size picture…");
   try {
     const [width, height] = size();
     const picture = await photograph(width, height);
@@ -271,9 +289,9 @@ async function download() {
     link.download = `mockup-${scene()}-${width}x${height}.${format}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-    status.textContent = `Downloaded as ${format.toUpperCase()}.`;
+    say(`Downloaded as ${format.toUpperCase()}.`);
   } catch {
-    status.textContent = "The picture could not be made. Try a smaller size or fewer images.";
+    say("The picture could not be made. Try a smaller size or fewer images.");
   } finally {
     button.disabled = false;
     button.focus();
@@ -290,7 +308,7 @@ function addChoices(place, name, choices, picture) {
     }),
   );
 }
-addChoices($("#scenes"), "scene", scenes, (key) => `<img src="scenes/${key}/thumb.webp" width="160" height="160" alt="" fetchpriority="low">`);
+addChoices($("#scenes"), "scene", scenes, (key) => `<img src="scenes/${key}/thumb.webp" width="160" height="160" alt="" loading="lazy">`);
 addChoices($("#looks"), "look", looks, (key) => `<canvas data-look="${key}" width="144" height="108" aria-hidden="true"></canvas>`);
 
 addChoices($("#backdrops"), "backdrop", backdrops, (key) =>
@@ -310,12 +328,12 @@ backdropFile.addEventListener("change", async () => {
     ownBackdrop.address = address;
     $("#backdrops [value=own]")?.closest("label").remove();
     addChoices($("#backdrops"), "backdrop", { own: { label: "Yours" } }, () => `<img src="${address}" width="144" height="108" alt="">`);
-    panel.elements.backdrop.value = "own";
-    status.textContent = "Your background is in place.";
+    panel.elements.backdrop.value = hung = "own";
+    say("Your background is in place.");
     refresh();
   } catch {
     URL.revokeObjectURL(address);
-    status.textContent = "That background could not be opened. Try JPG, PNG or WebP.";
+    say("That background could not be opened. Try JPG, PNG or WebP.");
   }
 });
 
@@ -350,16 +368,85 @@ $("#light-reset").addEventListener("click", () => {
 });
 
 function chooseScene() {
-  const { fit, cloth } = scenes[scene()];
+  const { fit, cloth, backdrops: offered } = scenes[scene()];
   panel.elements.fit.value = fit;
   // Each shirt starts in its own colour, until someone picks one to keep.
   if (cloth && !dyed) panel.elements.cloth.value = cloth;
+  // So does each background: the one that suits the scene, until someone picks another.
+  if (offered && !(hung && (hung === "own" || offered.includes(hung)))) panel.elements.backdrop.value = offered[0];
+  // The strip under the picture offers the others of the same kind.
+  for (const choice of panel.elements.scene) choice.parentElement.hidden = scenes[choice.value].kind !== scenes[scene()].kind;
   showControls();
+  showThumbs();
 }
+
+// ------------------------------------------------ the gallery and the editor
+const title = document.title;
+const gallery = createGallery((id) => {
+  // A failed load is tried again when the mockup is opened, and reported there.
+  void openScene(id, size()[0] > size()[1] ? "wide" : "tall", true).catch(() => {});
+  if (!own.length) for (const address of scenes[id].samples) void openSample(address, true).catch(() => {});
+});
+let fromGallery = false;
+let opened = null;
+
+// Until the picture is ready, the photo from the gallery stands in for it, or nothing at all.
+function standIn(id) {
+  const [width, height] = size();
+  const photo = !own.length && width > height && panel.elements.look.value === "golden" && gallery.picture(id);
+  preview.width = 1200;
+  preview.height = Math.round((1200 * height) / width);
+  if (photo) preview.getContext("2d").drawImage(photo, 0, 0, preview.width, preview.height);
+}
+
+function start() {
+  if (photographer) return;
+  try {
+    photographer = createPhotographer();
+  } catch {
+    say("This browser cannot draw the scenes. Try a current version of Chrome, Edge, Firefox or Safari.", true);
+    $("#download").disabled = true;
+  }
+}
+
+// The address says what is open: #mug is the mug, and nothing is the gallery.
+function route() {
+  const id = location.hash.slice(1);
+  const edit = Object.hasOwn(scenes, id);
+  const from = opened;
+  root.dataset.view = edit ? "edit" : "gallery";
+  document.title = edit ? `${scenes[id].label} | ${title}` : title;
+  document.querySelectorAll(":popover-open").forEach((open) => open.hidePopover());
+  opened = edit ? id : null;
+  if (!edit) {
+    if (from) gallery.restore(from);
+    return;
+  }
+  panel.elements.scene.value = id;
+  chooseScene();
+  start();
+  if (!isReady(id, size()[0] > size()[1] ? "wide" : "tall", true)) standIn(id);
+  refresh();
+  if (fromGallery) $("#back").focus({ preventScroll: true });
+}
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+addEventListener("hashchange", () => {
+  if (Object.hasOwn(scenes, location.hash.slice(1)) && !editing()) fromGallery = true;
+  if (document.startViewTransition && !calm.matches) document.startViewTransition(route);
+  else route();
+});
+// Goes back to where the gallery was left. Someone who came straight to a mockup has nothing to go back to.
+$("#back").addEventListener("click", (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  if (fromGallery) history.back();
+  else location.hash = "";
+  fromGallery = false;
+});
 
 panel.elements.scene.value = "laptop";
 panel.elements.look.value = "golden";
-panel.elements.backdrop.value = "concrete";
 chooseScene();
 showLight();
 panel.addEventListener("submit", (event) => event.preventDefault());
@@ -370,8 +457,15 @@ document.addEventListener("input", (event) => {
   if (event.target === files || event.target === backdropFile || name === "format") return;
   if (dials.includes(event.target)) showLight();
   if (event.target.closest("#cloth-group")) dyed = true;
-  if (event.target.name === "scene") chooseScene();
-  if (["scene", "fit"].includes(event.target.name)) {
+  if (name === "backdrop") hung = event.target.value;
+  if (name === "scene") {
+    chooseScene();
+    opened = scene();
+    document.title = `${scenes[opened].label} | ${title}`;
+    // Going back should lead to the gallery, not through every mockup that was tried.
+    history.replaceState(null, "", `#${opened}`);
+  }
+  if (name === "fit") {
     showSizes();
     showThumbs();
   }
@@ -387,24 +481,17 @@ const carriesFiles = (event) => event.dataTransfer?.types.includes("Files");
 addEventListener("dragover", (event) => {
   if (!carriesFiles(event)) return;
   event.preventDefault();
-  stage.classList.add("dropping");
+  document.body.classList.add("dropping");
 });
 addEventListener("dragleave", (event) => {
-  if (!event.relatedTarget) stage.classList.remove("dropping");
+  if (!event.relatedTarget) document.body.classList.remove("dropping");
 });
 addEventListener("drop", (event) => {
   if (!carriesFiles(event)) return;
   event.preventDefault();
-  stage.classList.remove("dropping");
+  document.body.classList.remove("dropping");
   void add(event.dataTransfer.files);
 });
-
-try {
-  photographer = createPhotographer();
-} catch {
-  status.textContent = "This browser cannot draw the scenes. Try a current version of Chrome, Edge, Firefox or Safari.";
-  $("#download").disabled = true;
-}
 
 let sharp = false;
 createPanels(() => {
@@ -412,4 +499,4 @@ createPanels(() => {
   if (needsMore && !sharp) refresh();
   sharp = needsMore;
 });
-refresh();
+route();

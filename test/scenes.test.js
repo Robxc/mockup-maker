@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
-import { backdrops, scenes } from "../studio/scenes.js";
+import { entries, matches, sources } from "../studio/gallery.js";
+import { backdrops, kinds, scenes } from "../studio/scenes.js";
 
 test("the size we ask for has the shape of the place it goes", () => {
   for (const [id, { slots, sizes, cloth, tint }] of Object.entries(scenes))
@@ -32,15 +33,37 @@ test("every background a scene offers has its pictures", () => {
     }
 });
 
-test("what the page asks for early is what the first scene uses", () => {
-  const read = (name) => readFileSync(new URL(`../studio/${name}`, import.meta.url), "utf8");
-  const [, first] = read("studio.js").match(/scene\.value = "([\w-]+)"/);
-  const early = [...read("index.html").matchAll(/rel="preload" as="image" href="([^"]+)"/g)].map(([, file]) => file);
-  assert.deepEqual(early, [...["white", "black", "masks", "wall"].map((name) => `scenes/${first}/wide-small-${name}.webp`), ...scenes[first].samples]);
-  assert.ok(read("index.html").includes(`fetch("scenes/${first}/wide.json")`));
+test("the photos the gallery loads first are the ones the page asks for early", () => {
+  const page = readFileSync(new URL("../studio/index.html", import.meta.url), "utf8");
+  const early = [...page.matchAll(/as="image" href="([^"]+)" imagesrcset="([^"]+)" imagesizes="([^"]+)"/g)].map(([, src, srcset, sizes]) => ({ sizes, srcset, src }));
+  assert.deepEqual(early, entries().slice(0, 4).map(({ picture }) => sources(picture)));
+});
+
+test("every mockup has a photo and a filter in the gallery", () => {
+  assert.equal(entries().length, Object.keys(scenes).length + 1);
+  for (const { id, kind, label, note, picture, href } of entries()) {
+    assert.ok(kinds[kind], `${id} has no filter`);
+    assert.ok(label && note, id);
+    for (const file of [picture, picture.replace(".webp", "-small.webp")]) assert.ok(existsSync(new URL(`../studio/${file}`, import.meta.url)), `${file} is missing`);
+    assert.ok(href === `#${id}` || existsSync(new URL(`../studio/${href}`, import.meta.url)), `${href} leads nowhere`);
+  }
+});
+
+test("the gallery starts with one of each kind", () => {
+  assert.deepEqual(new Set(entries().slice(0, 4).map(({ kind }) => kind)), new Set(Object.keys(kinds)));
+});
+
+test("searching finds what people call things", () => {
+  const find = (words) => entries().filter((entry) => matches(entry, words)).map(({ id }) => id);
+  assert.equal(find("").length, entries().length);
+  assert.equal(find("  ").length, entries().length);
+  for (const [words, id] of [["MacBook", "laptop"], ["laptops", "dark-laptop"], ["iphone", "phone"], ["t shirt", "tshirt"], ["T-Shirt", "tshirt"], ["tshirts", "tshirt-mannequin-shop"], ["business card", "cards"], ["coffee", "mug"], ["retro tv", "tv"], ["shirt 3d", "shirt-3d"], ["signs", "sign"]]) assert.ok(find(words).includes(id), `"${words}" should find ${id}`);
+  assert.deepEqual(find("zebra"), []);
+  assert.ok(!find("art").includes("phone"), "a word is found from its start");
+  assert.ok(!find("mug").includes("laptop"));
 });
 
 test("pictures the page shows small are small", () => {
-  const files = [...Object.keys(scenes).map((id) => [`scenes/${id}/thumb`, 8_000]), ...["sun", "fish", "radio"].map((name) => [`samples/tee-${name}-medium`, 60_000])];
+  const files = [...Object.keys(scenes).map((id) => [`scenes/${id}/thumb`, 8_000]), ...entries().map(({ picture }) => [picture.replace(".webp", ""), 70_000]), ...["sun", "fish", "radio"].map((name) => [`samples/tee-${name}-medium`, 60_000])];
   for (const [file, most] of files) assert.ok(statSync(new URL(`../studio/${file}.webp`, import.meta.url)).size < most, `${file} is too big`);
 });
