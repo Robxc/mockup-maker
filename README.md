@@ -63,11 +63,13 @@ These sizes match each scene and give the sharpest result.
 | Mug | 2000 × 2000 px |
 | Shop sign | 2000 × 2000 px |
 
-Other shapes work too. **Fill the space** crops the edges, and **Show all of it** leaves white around the image. On a T-shirt, see-through parts of your design show the shirt instead of white.
+Other dimensions work too. **Fill the space** crops the edges, and **Show all of it** leaves white around the image. On a T-shirt, see-through parts of your design show the shirt instead of white.
 
 ### A billboard or banner in your size
 
-Type the width and height of your design under **Billboard size** or **Banner size**, in metres, feet, pixels or any other unit, and the board takes that shape. **Match my image** reads the size from your image. Your design is never stretched: if its shape is different from the board's, it is cropped or shown whole, as you choose under **Image fit**. A billboard can be anything from three times as tall as it is wide to eight times as wide as it is tall, and a banner from about 55 to 245 cm wide at 200 cm tall.
+Type the width and height of your design under **Billboard dimensions** or **Banner dimensions**, in metres, feet, pixels or any other unit, and the board resizes to match. **Match my image** reads the size from your image. Your design is never stretched: if its proportions are different from the board's, it is cropped or shown whole, as you choose under **Image fit**. A billboard can be anything from three times as tall as it is wide to eight times as wide as it is tall, and a banner from about 55 to 245 cm wide at 200 cm tall.
+
+Under **Background**, put the billboard under a clear, cloudy, overcast, sunset or dusk sky, between city buildings, above trees or on a plain colour. The banner can stand in a white, brick, concrete, dark or green room, or at a trade fair, with its shadow on the floor and wall. Both can have a background of your own. Pick **No background** to download a PNG with just the billboard or banner, ready to place in another design. The T-shirts, shirts, vest, caps, hard hats and the mannequin in a studio can do the same.
 
 ### T-shirts, shirts, a vest, a cap and a hard hat
 

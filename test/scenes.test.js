@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { entries, matches, sources } from "../studio/gallery.js";
 import { spotGrid, unpackPoints } from "../studio/mesh.js";
-import { backdrops, framings, hangers, kinds, places, placesOn, posed, sampleFor, scenes, shapeOf, spotOn } from "../studio/scenes.js";
+import { backdrops, framings, hangers, kinds, places, placesOn, posed, sampleFor, scenes, shapeOf, spotOn, zoomOf } from "../studio/scenes.js";
 
 test("only shirts that can have a hanger have pictures with one", () => {
   assert.deepEqual(framings("tshirt"), ["wide", "tall"]);
@@ -53,13 +53,41 @@ test("a board takes the shape it is given, with the picture changed by a few per
   }
 });
 
+test("a board that can lose its background has an outline for every picture, and a banner its shadow", () => {
+  const cuts = Object.keys(scenes).filter((id) => scenes[id].cuts === "outline");
+  assert.deepEqual(cuts, ["billboard", "banner-studio"]);
+  const there = (file) => assert.ok(existsSync(new URL(`../studio/scenes/${file}.webp`, import.meta.url)), `${file} is missing`);
+  for (const id of cuts)
+    for (const framing of framings(id)) {
+      there(`${id}/${framing}-outline`);
+      there(`${id}/${framing}-small-outline`);
+      if (scenes[id].stands) there(`${id}/${framing}-shade`);
+    }
+});
+
+test("everything to wear in front of a plain wall can lose its background, and has the wall mask for it", () => {
+  const real = ["tshirt-mannequin-shop", "tshirt-mannequin-pair"];
+  for (const id of Object.keys(scenes).filter((id) => scenes[id].kind === "clothing" && !real.includes(id))) {
+    assert.ok(scenes[id].backdrops.includes("none"), `${id} always has a background`);
+    for (const framing of framings(id)) assert.ok(existsSync(new URL(`../studio/scenes/${id}/${framing}-wall.webp`, import.meta.url)), `${id} ${framing} has no wall mask`);
+  }
+});
+
+test("a room shows as much of itself as the camera did", () => {
+  for (const framing of ["wide", "tall"]) {
+    const zooms = [0.1, 0.5, 0.8, 1, 1.3].map((ratio) => zoomOf("banner-studio", framing, ratio));
+    assert.deepEqual(zooms, [...zooms].sort());
+    assert.ok(zooms[0] > 0.7 && Math.abs(zooms.at(-1) - 1) < 1e-9, zooms.join());
+  }
+});
+
 test("every background a scene offers has its pictures", () => {
   for (const [id, scene] of Object.entries(scenes))
     for (const name of scene.backdrops ?? []) {
       assert.ok(backdrops[name], `${id} offers ${name}, which is not a background`);
-      if (name === "plain") continue;
+      if (["plain", "shot", "none"].includes(name)) continue;
       const own = name === "concrete";
-      const files = [`backdrops/${name}-thumb`, ...(own ? ["wide", "tall"].flatMap((framing) => ["", "-small"].map((size) => `scenes/${id}/${framing}${size}-concrete`)) : [`backdrops/${name}`, `backdrops/${name}-small`])];
+      const files = [`backdrops/${name}-thumb`, ...(own ? ["wide", "tall"].flatMap((framing) => ["", "-small"].map((size) => `scenes/${id}/${framing}${size}-concrete`)) : /^(sky|room)-/.test(name) ? ["wide", "tall"].flatMap((framing) => [`backdrops/${name}-${framing}`, `backdrops/${name}-${framing}-small`]) : [`backdrops/${name}`, `backdrops/${name}-small`])];
       for (const file of files) assert.ok(existsSync(new URL(`../studio/${file}.webp`, import.meta.url)), `${file} is missing`);
     }
 });

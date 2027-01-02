@@ -4,7 +4,7 @@ import { createGallery } from "./gallery.js";
 import { createPhotographer } from "./photo.js";
 import { createPanels } from "./panels.js";
 import { createTheme } from "./theme.js";
-import { backdrops, badges, hangers, isReady, openBackdrop, openImage, openOnce, openSample, openScene, places, placesOn, posed, sampleFor, scenes, shapeOf, spotOn } from "./scenes.js";
+import { backdrops, badges, hangers, isReady, openBackdrop, openImage, openOnce, openOutline, openSample, openScene, openShade, places, placesOn, posed, sampleFor, scenes, shapeOf, spotOn, zoomOf } from "./scenes.js";
 
 const $ = (selector) => document.querySelector(selector);
 const panel = $("#panel");
@@ -42,15 +42,26 @@ const measured = new Map();
 const measure = (id = scene()) => measured.get(id) ?? scenes[id].measures?.[0];
 const ratioOf = (id) => (scenes[id].shapes ? measure(id)[0] / measure(id)[1] : null);
 
+const picked = () => (scenes[scene()].backdrops ? panel.elements.backdrop.value : null);
+// Whether the picture is see-through around its subject.
+const alone = () => picked() === "none";
+// Whether something else is behind a subject that was photographed with a background of its own.
+const swapped = () => Boolean(scenes[scene()].cuts) && picked() !== "shot";
+// A board needs its outline for that. Caps and hats go by where their wall is.
+const outlined = () => swapped() && scenes[scene()].cuts === "outline";
+// Whether there is a wall, or a plain background, that can have a colour.
+const walled = () => !alone() && (swapped() ? picked() === "plain" : Boolean(scenes[scene()].tint));
+
 function settings() {
-  const wall = panel.elements.wall.value;
+  const wall = walled() ? panel.elements.wall.value : "";
   const cloth = panel.elements.cloth.value;
   // A scene's own wall colour is for painted walls, not for the brick or wood behind a cut-out shirt.
-  const ownWall = (!scenes[scene()].backdrops || panel.elements.backdrop.value === "plain") && scenes[scene()].wall;
+  const ownWall = [null, "plain", "shot"].includes(picked()) && scenes[scene()].wall;
   return {
     fit: panel.elements.fit.value,
     paper: !scenes[scene()].cloth ? "#ffffff" : cloth === "custom" ? dye.hex : cloth,
     wall: wall === "custom" ? picker.hex : wall || ownWall || null,
+    alone: alone(),
     stretch: scenes[scene()].shapes ? shapeOf(scene(), ratioOf(scene())).stretch : 1,
     look: panel.elements.look.value,
     brightness: $("#brightness").value / 100,
@@ -108,22 +119,33 @@ const pose = (id, framing) => posed(id, framing, panel.elements.hanger.value, ra
 
 // The picture behind the scene, for the scenes that are cut out.
 function behind(id, framing, small) {
-  if (!scenes[id].backdrops) return null;
+  if (!scenes[id].backdrops || alone()) return null;
   const name = panel.elements.backdrop.value;
+  if (scenes[id].cuts) return swapped() ? stand(id, framing, small, name) : null;
   return name === "own" && ownBackdrop ? { image: ownBackdrop, shadow: true } : openBackdrop(id, name, framing, small);
+}
+
+// The same for a board that was photographed whole. A banner throws its shadow on the floor and the wall.
+async function stand(id, framing, small, name) {
+  const [behind, shade] = await Promise.all([
+    name === "own" && ownBackdrop ? { image: ownBackdrop, dim: 0.6 } : openBackdrop(id, name, framing, small),
+    scenes[id].stands ? openShade(id, pose(id, framing)) : null,
+  ]);
+  return { ...behind, shade, zoom: name.startsWith("room-") ? zoomOf(id, framing, ratioOf(id)) : 0 };
 }
 
 // Loads what the chosen scene needs, then takes the picture at the given size.
 async function photograph(width, height, small = false) {
   const id = scene();
   const framing = width > height ? "wide" : "tall";
-  const [view, samples, backdrop, marks] = await Promise.all([
+  const [view, samples, backdrop, marks, outline] = await Promise.all([
     openScene(id, pose(id, framing), small),
     own.length ? null : Promise.all(samplesFor(id).map((address) => openSample(address, small))),
     behind(id, framing, small),
     prints(id),
+    outlined() ? openOutline(id, pose(id, framing), small) : null,
   ]);
-  return photographer.take(view, { width, height, images: designs(samples), prints: marks, backdrop, ...settings() });
+  return photographer.take(view, { width, height, images: designs(samples), prints: marks, backdrop, outline, ...settings() });
 }
 
 // The light renders are sharp up to about 1400 px on the page. Bigger previews use the full ones.
@@ -165,6 +187,16 @@ $("#match").addEventListener("click", () => {
   update();
 });
 
+// The grey squares that stand for "nothing here". They are only on the page, never in the download.
+function chequer(canvas) {
+  const ctx = canvas.getContext("2d");
+  const side = Math.round(Math.max(canvas.width, canvas.height) / 60);
+  ctx.fillStyle = "#c9cccf";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#b4b8bc";
+  for (let y = 0; y * side < canvas.height; y++) for (let x = y % 2; x * side < canvas.width; x += 2) ctx.fillRect(x * side, y * side, side, side);
+}
+
 let waiting = 0;
 let latest = 0;
 function refresh() {
@@ -182,8 +214,9 @@ function refresh() {
       if (turn !== latest) return;
       preview.width = picture.width;
       preview.height = picture.height;
+      if (alone()) chequer(preview);
       preview.getContext("2d").drawImage(picture, 0, 0);
-      preview.setAttribute("aria-label", `${scenes[scene()].label} mockup preview`);
+      preview.setAttribute("aria-label", `${scenes[scene()].label} mockup preview${alone() ? ", no background" : ""}`);
       clearTimeout(slow);
       stage.removeAttribute("aria-busy");
     };
@@ -269,8 +302,8 @@ function showSizes() {
   $("#shape").textContent = scenes[scene()].cloth
     ? "JPG, PNG, WebP or SVG. For a design without a box around it, use a PNG, WebP or SVG with a transparent background."
     : panel.elements.fit.value === "all"
-      ? "JPG, PNG, WebP or SVG. Any shape works: the whole image shows, with white around it."
-      : "JPG, PNG, WebP or SVG. Other shapes work too, but their edges are cropped to fit.";
+      ? "JPG, PNG, WebP or SVG. Any dimensions work: the whole image shows, with white around it."
+      : "JPG, PNG, WebP or SVG. Other dimensions work too, but their edges are cropped to fit.";
 }
 
 /** Says when an image is too small to look sharp. SVGs stay sharp at any size. */
@@ -302,7 +335,7 @@ function showMeasure(typing = false) {
   $("#measure-group").hidden = !shapes;
   if (!shapes) return;
   const [width, height] = measure();
-  name("#measure-group", `${item[0].toUpperCase()}${item.slice(1)} size`);
+  name("#measure-group", `${item[0].toUpperCase()}${item.slice(1)} dimensions`);
   if (!typing) for (const [field, value] of [[broad, width], [down, height]]) {
     field.value = number(value);
     field.removeAttribute("aria-invalid");
@@ -313,7 +346,7 @@ function showMeasure(typing = false) {
   const shape = (value) => (value >= 1 ? `${number(value)} to 1` : `1 to ${number(1 / value)}`);
   $("#measured").textContent = Math.abs(asked / ratio - 1) > 0.002
     ? `That is ${asked > ratio ? "longer" : "narrower"} than this ${item} can be. Showing ${shape(ratio)}, the most it does.`
-    : `The ${item} takes this shape, and your image is never stretched. Use any unit, the same for both.`;
+    : `The ${item} resizes to match, and your image is never stretched. Use any unit, the same for both.`;
   $("#measures").replaceChildren(
     ...measures.map(([w, h]) => {
       const choice = document.createElement("label");
@@ -326,7 +359,7 @@ function showMeasure(typing = false) {
 }
 
 function showControls() {
-  const { slots, tint, cloth, spots, item = "shirt" } = scenes[scene()];
+  const { slots, cloth, spots, item = "shirt" } = scenes[scene()];
   const sizes = sizesShown();
   const count = spots ? Math.max(1, ticked().length + (scenes[scene()].back ? 1 : 0)) : slots;
   $("#places-group").hidden = !spots;
@@ -346,10 +379,11 @@ function showControls() {
   $("#back-group").hidden = !frontOnly();
   $("#hanger-group").hidden = !scenes[scene()].hanger;
   $("#backdrop-group").hidden = !scenes[scene()].backdrops;
-  $("#wall-group").hidden = !tint;
   $("#folds").parentElement.hidden = !cloth || Boolean(scenes[scene()].hard);
-  showShadow();
-  for (const choice of panel.querySelectorAll("[name=backdrop]")) choice.parentElement.hidden = choice.value !== "own" && !scenes[scene()].backdrops?.includes(choice.value);
+  showBehind();
+  if (scenes[scene()].cuts) $("#shot").src = `scenes/${scene()}/card-small.webp`;
+  for (const choice of panel.querySelectorAll("[name=backdrop]")) choice.parentElement.hidden = choice.value === "own" ? !takesOwn() : !scenes[scene()].backdrops?.includes(choice.value);
+  $("#backdrop-file").closest("label").hidden = !takesOwn();
   showSizes();
   const used = spots ? own.filter((image, index) => placeFor(index)).length : Math.min(own.length, count);
   const best = `Best ${sizes.length > 1 ? "sizes" : "size"}:`;
@@ -362,8 +396,22 @@ function showControls() {
     : `Showing samples. Add ${count === 1 ? "one image" : `up to ${count} images`} at ${sizes.length > 1 ? "these sizes" : "this size"} for the sharpest result.`;
 }
 
-// The concrete wall is part of its photo, so the shadow on it cannot change.
-const showShadow = () => ($("#shadow").parentElement.hidden = !scenes[scene()].backdrops || panel.elements.backdrop.value === "concrete");
+// A cap or a hat lies on its background, and only its own photo has the shadow for that.
+const takesOwn = () => Boolean(scenes[scene()].backdrops) && scenes[scene()].cuts !== "wall";
+
+// Shows the settings that go with the chosen background.
+function showBehind() {
+  const { backdrops: offered, cuts, stands } = scenes[scene()];
+  // The concrete wall is part of its photo, so the shadow on it cannot change. Nor can the one in a whole photo.
+  $("#shadow").parentElement.hidden = !offered || alone() || picked() === "concrete" || Boolean(cuts && !(stands && swapped()));
+  $("#wall-group").hidden = !walled();
+  name("#wall-group", swapped() ? "Background colour" : "Wall colour");
+  // A JPG cannot be see-through.
+  const [jpg] = [...panel.elements.format].filter(({ value }) => value === "jpg");
+  jpg.disabled = alone();
+  jpg.parentElement.title = alone() ? "A JPG always has a background. Use PNG for a picture without one." : "";
+  if (alone()) panel.elements.format.value = "png";
+}
 
 function showThumbs() {
   $("#thumbs").replaceChildren(
@@ -446,16 +494,18 @@ async function showGrades(turn) {
   const [width, height] = size();
   const id = scene();
   const framing = width > height ? "wide" : "tall";
-  const [view, samples, backdrop, marks] = await Promise.all([
+  const [view, samples, backdrop, marks, outline] = await Promise.all([
     openScene(id, pose(id, framing), true),
     own.length ? null : Promise.all(samplesFor(id).map((address) => openSample(address, true))),
     behind(id, framing, true),
     prints(id),
+    outlined() ? openOutline(id, pose(id, framing), true) : null,
   ]);
   if (turn !== latest) return;
   for (const canvas of document.querySelectorAll("#looks canvas")) {
-    const options = { ...settings(), look: canvas.dataset.look, images: designs(samples), prints: marks, backdrop };
+    const options = { ...settings(), look: canvas.dataset.look, images: designs(samples), prints: marks, backdrop, outline };
     const picture = photographer.take(view, { ...options, width: canvas.width, height: canvas.height });
+    canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
     canvas.getContext("2d").drawImage(picture, 0, 0);
   }
 }
@@ -473,10 +523,10 @@ async function download() {
     if (!blob) throw new Error("The browser could not make the picture.");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `mockup-${scene()}-${width}x${height}.${format}`;
+    link.download = `mockup-${scene()}-${width}x${height}${alone() ? "-no-background" : ""}.${format}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-    say(`Downloaded as ${format.toUpperCase()}.`);
+    say(`Downloaded as ${format.toUpperCase()}${alone() ? " with no background" : ""}.`);
   } catch {
     say("The picture could not be made. Try a smaller size or fewer images.");
   } finally {
@@ -508,7 +558,7 @@ addChoices($("#scenes"), "scene", scenes, (key) => `<img src="scenes/${key}/thum
 addChoices($("#looks"), "look", looks, (key) => `<canvas data-look="${key}" width="144" height="108" aria-hidden="true"></canvas>`);
 
 addChoices($("#backdrops"), "backdrop", backdrops, (key) =>
-  key === "plain" ? `<i class="plain" aria-hidden="true"></i>` : `<img src="backdrops/${key}-thumb.webp" width="144" height="108" alt="" loading="lazy">`,
+  key === "plain" || key === "none" ? `<i class="${key}" aria-hidden="true"></i>` : key === "shot" ? `<img id="shot" width="144" height="108" alt="">` : `<img src="backdrops/${key}-thumb.webp" width="144" height="108" alt="" loading="lazy">`,
 );
 
 addChoices($("#hangers"), "hanger", hangers, (key) =>
@@ -530,7 +580,7 @@ backdropFile.addEventListener("change", async () => {
     $("#backdrops [value=own]")?.closest("label").remove();
     addChoices($("#backdrops"), "backdrop", { own: { label: "Yours" } }, () => `<img src="${address}" width="144" height="108" alt="">`);
     panel.elements.backdrop.value = hung = "own";
-    showShadow();
+    showBehind();
     say("Your background is in place.");
     refresh();
   } catch {
@@ -583,7 +633,7 @@ function chooseScene() {
     for (const choice of choices) choice.checked ||= lent.includes(choice.value);
   }
   // So does each background: the one that suits the scene, until someone picks another.
-  if (offered && !(hung && (hung === "own" || offered.includes(hung)))) panel.elements.backdrop.value = offered[0];
+  if (offered) panel.elements.backdrop.value = hung && (hung === "own" ? takesOwn() : offered.includes(hung)) ? hung : offered[0];
   // The strip under the picture offers the others of the same kind.
   for (const choice of panel.elements.scene) choice.parentElement.hidden = scenes[choice.value].kind !== scenes[scene()].kind;
   showControls();
@@ -603,7 +653,7 @@ let opened = null;
 // Until the picture is ready, the photo from the gallery stands in for it, or nothing at all.
 function standIn(id) {
   const [width, height] = size();
-  const photo = !own.length && width > height && panel.elements.look.value === "golden" && gallery.picture(id);
+  const photo = !own.length && width > height && panel.elements.look.value === "golden" && !swapped() && !alone() && gallery.picture(id);
   preview.width = 1200;
   preview.height = Math.round((1200 * height) / width);
   if (photo) preview.getContext("2d").drawImage(photo, 0, 0, preview.width, preview.height);
@@ -680,7 +730,7 @@ document.addEventListener("input", (event) => {
   if (event.target.closest("#cloth-group")) dyed = true;
   if (name === "backdrop") {
     hung = event.target.value;
-    showShadow();
+    showBehind();
   }
   if (name === "scene") {
     chooseScene();
