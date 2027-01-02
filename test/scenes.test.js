@@ -12,7 +12,7 @@ test("only shirts that can have a hanger have pictures with one", () => {
 });
 
 test("the size we ask for has the shape of the place it goes", () => {
-  for (const [id, { slots, sizes, cloth, tint }] of Object.entries(scenes))
+  for (const [id, { slots, sizes, cloth, tint }] of Object.entries(scenes).filter(([, { raised }]) => !raised))
     for (const framing of framings(id)) {
       const file = new URL(`../studio/scenes/${id}/${framing}.json`, import.meta.url);
       assert.ok(existsSync(file), `${id} ${framing} is missing`);
@@ -87,7 +87,7 @@ test("every background a scene offers has its pictures", () => {
       assert.ok(backdrops[name], `${id} offers ${name}, which is not a background`);
       if (["plain", "shot", "none"].includes(name)) continue;
       const own = name === "concrete";
-      const files = [`backdrops/${name}-thumb`, ...(own ? ["wide", "tall"].flatMap((framing) => ["", "-small"].map((size) => `scenes/${id}/${framing}${size}-concrete`)) : /^(sky|room)-/.test(name) ? ["wide", "tall"].flatMap((framing) => [`backdrops/${name}-${framing}`, `backdrops/${name}-${framing}-small`]) : [`backdrops/${name}`, `backdrops/${name}-small`])];
+      const files = [`backdrops/${name}-thumb`, ...(own ? ["wide", "tall"].flatMap((framing) => ["", "-small"].map((size) => `scenes/${id}/${framing}${size}-concrete`)) : scene.raised ? ["wide", "tall"].flatMap((framing) => ["sun", "room"].flatMap((light) => ["", "-small"].map((size) => `scenes/${id}/${framing}-${name.slice(5)}${size}-${light}`))) : /^(sky|room)-/.test(name) ? ["wide", "tall"].flatMap((framing) => [`backdrops/${name}-${framing}`, `backdrops/${name}-${framing}-small`]) : [`backdrops/${name}`, `backdrops/${name}-small`])];
       for (const file of files) assert.ok(existsSync(new URL(`../studio/${file}.webp`, import.meta.url)), `${file} is missing`);
     }
 });

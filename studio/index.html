@@ -189,6 +189,27 @@ document.documentElement.dataset.view = location.hash.length > 1 ? "edit" : "gal
         </fieldset>
       </details>
 
+      <details id="finish-group" data-tab="Finish" open hidden>
+        <summary>Finish</summary>
+        <fieldset aria-label="Finish">
+          <div id="finishes"></div>
+          <div class="light">
+            <label>Logo size <input id="logo-size" type="range" min="-100" max="100" value="0"><output for="logo-size">0</output></label>
+            <label>Depth <input id="depth" type="range" min="-100" max="100" value="0"><output for="depth">0</output></label>
+          </div>
+        </fieldset>
+      </details>
+
+      <details id="shadow-group" data-tab="Shadow" open hidden>
+        <summary>Shadow</summary>
+        <fieldset class="light" aria-label="Shadow">
+          <label>Strength <input id="strength" type="range" min="-100" max="100" value="0"><output for="strength">0</output></label>
+          <label>Angle <input id="angle" type="range" min="-180" max="180" value="0" data-unit="°"><output for="angle">0</output></label>
+          <label>Length <input id="length" type="range" min="-100" max="100" value="0"><output for="length">0</output></label>
+          <button id="shadow-reset" class="button quiet" type="button" disabled>Reset shadow</button>
+        </fieldset>
+      </details>
+
       <details id="backdrop-group" data-tab="Background" open hidden>
         <summary>Background</summary>
         <fieldset aria-label="Background">

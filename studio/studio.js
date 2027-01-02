@@ -3,8 +3,9 @@ import { looks } from "./looks.js";
 import { createGallery } from "./gallery.js";
 import { createPhotographer } from "./photo.js";
 import { createPanels } from "./panels.js";
+import { finishes, outlineOf } from "./raise.js";
 import { createTheme } from "./theme.js";
-import { backdrops, badges, hangers, isReady, openBackdrop, openImage, openOnce, openOutline, openSample, openScene, openShade, places, placesOn, posed, sampleFor, scenes, shapeOf, spotOn, zoomOf } from "./scenes.js";
+import { backdrops, badges, hangers, isReady, openBackdrop, openFinish, openImage, openOnce, openOutline, openSample, openScene, openShade, places, placesOn, posed, sampleFor, scenes, shapeOf, spotOn, zoomOf } from "./scenes.js";
 
 const $ = (selector) => document.querySelector(selector);
 const panel = $("#panel");
@@ -50,7 +51,9 @@ const swapped = () => Boolean(scenes[scene()].cuts) && picked() !== "shot";
 // A board needs its outline for that. Caps and hats go by where their wall is.
 const outlined = () => swapped() && scenes[scene()].cuts === "outline";
 // Whether there is a wall, or a plain background, that can have a colour.
-const walled = () => !alone() && (swapped() ? picked() === "plain" : Boolean(scenes[scene()].tint));
+// Only the plain plaster can be painted behind a raised logo.
+const raised = () => Boolean(scenes[scene()].raised);
+const walled = () => !alone() && (raised() ? picked() === "wall-plaster" : swapped() ? picked() === "plain" : Boolean(scenes[scene()].tint));
 
 function settings() {
   const wall = walled() ? panel.elements.wall.value : "";
@@ -68,7 +71,15 @@ function settings() {
     warmth: $("#warmth").value / 100,
     // Folds never go quite flat, or the shirt would look like paper.
     folds: scenes[scene()].hard ? 1 : 1 + $("#folds").value * ($("#folds").value < 0 ? 0.0075 : 0.009),
-    shadow: 1 + $("#shadow").value / 100,
+    // The shadow of raised letters starts lighter, so that it does not fill the gaps between small ones.
+    shadow: raised() ? 0.8 * (1 + $("#strength").value / 100) : 1 + $("#shadow").value / 100,
+    // How far the sun is turned round the wall, in degrees, and how long the shadows are next to the usual ones.
+    turned: alone() ? 0 : Number($("#angle").value),
+    stretched: alone() ? 1 : 2.2 ** ($("#length").value / 100),
+    finish: panel.elements.finish.value,
+    // From a little over half as large to half as large again, and from a third as deep to three times.
+    scale: 1.5 ** ($("#logo-size").value / 100),
+    depth: 3 ** ($("#depth").value / 100),
   };
 }
 
@@ -79,7 +90,7 @@ function isDark() {
   const [red, green, blue] = settings().paper.match(/[\da-f]{2}/gi).map((pair) => parseInt(pair, 16));
   return 0.3 * red + 0.59 * green + 0.11 * blue < 130;
 }
-const samplesFor = (id) => (scenes[id].shaped ? [sampleFor(id, ratioOf(id))] : scenes[id].darkSamples && isDark() ? scenes[id].darkSamples : scenes[id].samples);
+const samplesFor = (id) => (scenes[id].shaped ? [sampleFor(id, ratioOf(id))] : scenes[id].darkSamples && (scenes[id].raised ? wallOf(id) === "wall-dark" : isDark()) ? scenes[id].darkSamples : scenes[id].samples);
 
 // Shows nothing on the back of the shirt when there is only a design for the front.
 const unprinted = Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
@@ -115,11 +126,14 @@ async function prints(id) {
   });
 }
 
-const pose = (id, framing) => posed(id, framing, panel.elements.hanger.value, ratioOf(id));
+// The wall a raised logo hangs on, now or once it is opened. Without a background it still gets the light of the
+// plaster, which has no colour of its own.
+const wallOf = (id) => (hung === "none" ? "wall-plaster" : scenes[id].backdrops.includes(hung) ? hung : scenes[id].backdrops[0]);
+const pose = (id, framing) => scenes[id].raised ? `${framing}-${wallOf(id).slice(5)}` : posed(id, framing, panel.elements.hanger.value, ratioOf(id));
 
 // The picture behind the scene, for the scenes that are cut out.
 function behind(id, framing, small) {
-  if (!scenes[id].backdrops || alone()) return null;
+  if (!scenes[id].backdrops || scenes[id].raised || alone()) return null;
   const name = panel.elements.backdrop.value;
   if (scenes[id].cuts) return swapped() ? stand(id, framing, small, name) : null;
   return name === "own" && ownBackdrop ? { image: ownBackdrop, shadow: true } : openBackdrop(id, name, framing, small);
@@ -135,17 +149,26 @@ async function stand(id, framing, small, name) {
 }
 
 // Loads what the chosen scene needs, then takes the picture at the given size.
-async function photograph(width, height, small = false) {
+async function photograph(width, height, small = false, passes = 96) {
   const id = scene();
   const framing = width > height ? "wide" : "tall";
-  const [view, samples, backdrop, marks, outline] = await Promise.all([
+  const [view, samples, backdrop, marks, outline, surface] = await Promise.all([
     openScene(id, pose(id, framing), small),
     own.length ? null : Promise.all(samplesFor(id).map((address) => openSample(address, small))),
     behind(id, framing, small),
     prints(id),
     outlined() ? openOutline(id, pose(id, framing), small) : null,
+    raised() ? openFinish(panel.elements.finish.value) : null,
   ]);
-  return photographer.take(view, { width, height, images: designs(samples), prints: marks, backdrop, outline, ...settings() });
+  return shoot(view, { width, height, images: designs(samples), prints: marks, backdrop, outline, surface, passes, ...settings() });
+}
+
+function shoot(view, options) {
+  if (!raised()) return photographer.take(view, options);
+  // A finish with a colour of its own covers the whole logo.
+  const logo = outlineOf(options.images[0], Boolean(finishes[options.finish].base));
+  if (own.length) showShape(logo.photo);
+  return photographer.raise(view, { ...options, logo });
 }
 
 // The light renders are sharp up to about 1400 px on the page. Bigger previews use the full ones.
@@ -207,9 +230,9 @@ function refresh() {
     const [width, height] = size();
     const { small, longest } = detail(width, height);
     const slow = setTimeout(() => stage.setAttribute("aria-busy", "true"), 150);
-    const show = async (small, longest) => {
+    const show = async (small, longest, passes) => {
       const scale = Math.min(1, longest / Math.max(width, height));
-      const picture = await photograph(Math.round(width * scale), Math.round(height * scale), small);
+      const picture = await photograph(Math.round(width * scale), Math.round(height * scale), small, passes);
       // Someone who has already picked another scene should not see this one flash by.
       if (turn !== latest) return;
       preview.width = picture.width;
@@ -224,7 +247,12 @@ function refresh() {
     try {
       // On a big screen the light renders fill in until the full ones have arrived.
       if (!small && !isReady(scene(), pose(scene(), width > height ? "wide" : "tall"))) await show(true, 1200);
-      if (turn === latest) await show(small, longest);
+      // A raised logo shows up a little grainy at first, and smooth once nobody is moving a slider.
+      if (turn === latest) await show(small, longest, 12);
+      if (raised() && turn === latest) {
+        await new Promise((done) => setTimeout(done, 160));
+        if (turn === latest) await show(small, longest, 64);
+      }
       if (turn !== latest) return;
       if (failed) say("");
       clearTimeout(grading);
@@ -299,11 +327,19 @@ function showSizes() {
       return row;
     }),
   );
-  $("#shape").textContent = scenes[scene()].cloth
+  if (raised()) showShape(false);
+  else $("#shape").textContent = scenes[scene()].cloth
     ? "JPG, PNG, WebP or SVG. For a design without a box around it, use a PNG, WebP or SVG with a transparent background."
     : panel.elements.fit.value === "all"
       ? "JPG, PNG, WebP or SVG. Any dimensions work: the whole image shows, with white around it."
       : "JPG, PNG, WebP or SVG. Other dimensions work too, but their edges are cropped to fit.";
+}
+
+// What a logo needs to be raised, or why this one is not.
+function showShape(photo) {
+  $("#shape").textContent = photo
+    ? "This image has no clear logo shape, so it hangs as one whole panel. For raised letters, use a PNG or SVG with a transparent background."
+    : "SVG is sharpest. PNG and WebP with a transparent background work well too, and a logo on one plain colour is cut out for you.";
 }
 
 /** Says when an image is too small to look sharp. SVGs stay sharp at any size. */
@@ -379,6 +415,12 @@ function showControls() {
   $("#back-group").hidden = !frontOnly();
   $("#hanger-group").hidden = !scenes[scene()].hanger;
   $("#backdrop-group").hidden = !scenes[scene()].backdrops;
+  const behindIt = raised() ? "Wall" : "Background";
+  name("#backdrop-group", behindIt);
+  $("#backdrop-group").dataset.tab = behindIt;
+  $("#wall-group").dataset.tab = raised() ? "Colour" : "Wall";
+  $("#finish-group").hidden = !raised();
+  $("#fit-group").hidden = raised();
   $("#folds").parentElement.hidden = !cloth || Boolean(scenes[scene()].hard);
   showBehind();
   if (scenes[scene()].cuts) $("#shot").src = `scenes/${scene()}/card-small.webp`;
@@ -397,13 +439,14 @@ function showControls() {
 }
 
 // A cap or a hat lies on its background, and only its own photo has the shadow for that.
-const takesOwn = () => Boolean(scenes[scene()].backdrops) && scenes[scene()].cuts !== "wall";
+const takesOwn = () => Boolean(scenes[scene()].backdrops) && scenes[scene()].cuts !== "wall" && !raised();
 
 // Shows the settings that go with the chosen background.
 function showBehind() {
   const { backdrops: offered, cuts, stands } = scenes[scene()];
   // The concrete wall is part of its photo, so the shadow on it cannot change. Nor can the one in a whole photo.
-  $("#shadow").parentElement.hidden = !offered || alone() || picked() === "concrete" || Boolean(cuts && !(stands && swapped()));
+  $("#shadow").parentElement.hidden = raised() || !offered || alone() || picked() === "concrete" || Boolean(cuts && !(stands && swapped()));
+  $("#shadow-group").hidden = !raised() || alone();
   $("#wall-group").hidden = !walled();
   name("#wall-group", swapped() ? "Background colour" : "Wall colour");
   // A JPG cannot be see-through.
@@ -494,17 +537,18 @@ async function showGrades(turn) {
   const [width, height] = size();
   const id = scene();
   const framing = width > height ? "wide" : "tall";
-  const [view, samples, backdrop, marks, outline] = await Promise.all([
+  const [view, samples, backdrop, marks, outline, surface] = await Promise.all([
     openScene(id, pose(id, framing), true),
     own.length ? null : Promise.all(samplesFor(id).map((address) => openSample(address, true))),
     behind(id, framing, true),
     prints(id),
     outlined() ? openOutline(id, pose(id, framing), true) : null,
+    raised() ? openFinish(panel.elements.finish.value) : null,
   ]);
   if (turn !== latest) return;
   for (const canvas of document.querySelectorAll("#looks canvas")) {
-    const options = { ...settings(), look: canvas.dataset.look, images: designs(samples), prints: marks, backdrop, outline };
-    const picture = photographer.take(view, { ...options, width: canvas.width, height: canvas.height });
+    const options = { ...settings(), passes: 12, look: canvas.dataset.look, images: designs(samples), prints: marks, backdrop, outline, surface };
+    const picture = shoot(view, { ...options, width: canvas.width, height: canvas.height });
     canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
     canvas.getContext("2d").drawImage(picture, 0, 0);
   }
@@ -566,6 +610,9 @@ addChoices($("#hangers"), "hanger", hangers, (key) =>
 );
 panel.elements.hanger.value = "beech";
 
+addChoices($("#finishes"), "finish", finishes, (key) => `<img src="finishes/${key}.webp" width="144" height="108" alt="" loading="lazy">`);
+panel.elements.finish.value = "colour";
+
 const backdropFile = $("#backdrop-file");
 backdropFile.addEventListener("change", async () => {
   const [file] = backdropFile.files;
@@ -602,23 +649,27 @@ async function fitted(image, longest = 3200) {
 
 const dials = ["#brightness", "#warmth", "#folds", "#shadow"].map($);
 const small = $("#small");
+const sun = ["#strength", "#angle", "#length"].map($);
+const sliders = [small, $("#logo-size"), $("#depth"), ...sun];
 function showLight() {
-  for (const dial of [...dials, small]) {
+  for (const dial of [...dials, ...sliders]) {
     const value = Number(dial.value);
-    dial.nextElementSibling.textContent = value > 0 ? `+${value}` : `${value}`.replace("-", "−");
+    dial.nextElementSibling.textContent = (value > 0 ? `+${value}` : `${value}`.replace("-", "−")) + (dial.dataset.unit ?? "");
     // The filled part of the track runs from the middle to the handle.
-    const at = 50 + value / 2;
+    const at = 50 + (value / dial.max) * 50;
     dial.style.setProperty("--from", `${Math.min(50, at)}%`);
     dial.style.setProperty("--to", `${Math.max(50, at)}%`);
   }
   $("#light-reset").disabled = dials.every((dial) => dial.value === "0");
+  $("#shadow-reset").disabled = sun.every((dial) => dial.value === "0");
 }
-$("#light-reset").addEventListener("click", () => {
-  for (const dial of dials) dial.value = 0;
-  showLight();
-  dials[0].focus();
-  refresh();
-});
+for (const [button, own] of [["#light-reset", dials], ["#shadow-reset", sun]])
+  $(button).addEventListener("click", () => {
+    for (const dial of own) dial.value = 0;
+    showLight();
+    own[0].focus();
+    refresh();
+  });
 
 function chooseScene() {
   const { fit, cloth, backdrops: offered, spots, starts = ["front"] } = scenes[scene()];
@@ -715,7 +766,7 @@ document.addEventListener("input", (event) => {
   const { form, name } = event.target;
   if (form !== panel && !panel.contains(event.target)) return;
   if (event.target === files || event.target === backdropFile || name === "format") return;
-  if (dials.includes(event.target) || event.target === small) showLight();
+  if (dials.includes(event.target) || sliders.includes(event.target)) showLight();
   if (name === "place") {
     placed = true;
     lent = [];

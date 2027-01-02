@@ -1,4 +1,5 @@
 import { unpackPoints } from "./mesh.js";
+import { finishes } from "./raise.js";
 
 // The walls any cut-out scene can hang on.
 const walls = ["window-light", "terrace", "palm-shade", "plaster", "stone", "cast-concrete", "dark-wall", "brick", "white-brick", "green-brick", "green-tiles", "painted-boards", "wood", "wood-slats", "old-wood", "blue-metal", "lilac-wall", "plain"];
@@ -32,6 +33,8 @@ export const kinds = { screens: "Screens", signs: "Signs and posters", clothing:
 // `cuts` says it was photographed whole, but can be cut out: along an "outline" it has for each of its pictures, or
 // where its "wall" begins. `stands` says it throws a shadow on the floor and wall behind it, which is a picture too.
 // `kind` is the filter a scene is under in the gallery, and `words` are extra words that find it.
+// `raised` is for a logo that stands off a wall. It has no pictures of its own, only the wall and the light of `backdrops`,
+// and raise.js puts the logo there.
 export const scenes = {
   laptop: { label: "Laptop", kind: "screens", words: "website web page app computer notebook macbook desk silver", tint: true, slots: 1, sizes: [["Screen", 1920, 1200]], fit: "fill", samples: ["samples/website.webp"] },
   "dark-laptop": { label: "Dark laptop", kind: "screens", words: "website web page app computer notebook macbook desk black", tint: true, slots: 1, sizes: [["Screen", 1920, 1200]], fit: "fill", samples: ["samples/website.webp"] },
@@ -71,6 +74,7 @@ export const scenes = {
   cards: { label: "Business cards", kind: "print", words: "name card stationery logo branding paper", tint: true, slots: 2, sizes: [["Each card", 2100, 1200]], fit: "all", samples: ["logo.svg"] },
   mug: { label: "Mug", kind: "print", words: "cup coffee tea logo branding gift merch", slots: 1, sizes: [["Print", 2000, 2000]], fit: "all", samples: ["logo.svg"] },
   sign: { label: "Shop sign", kind: "signs", words: "logo branding store storefront street front lightbox", tint: true, slots: 1, sizes: [["Sign", 2000, 2000]], fit: "all", samples: ["logo.svg"] },
+  "wall-logo": { label: "3D wall logo", kind: "signs", words: "logo branding letters lettering raised metal gold steel copper brass office reception lobby shop store signage brand name", raised: true, slots: 1, sizes: [["Logo", 2000, 2000]], fit: "all", samples: ["samples/badge.svg"], darkSamples: ["logo.svg"], backdrops: ["wall-slats", "wall-plaster", "wall-dark", "wall-concrete", "wall-brick", "none"] },
 };
 
 // What can stand behind a scene that is cut out, like the T-shirt. The concrete is the wall
@@ -79,6 +83,11 @@ export const scenes = {
 export const backdrops = {
   shot: { label: "As shot" },
   none: { label: "No background" },
+  "wall-plaster": { label: "Plaster" },
+  "wall-dark": { label: "Dark wall" },
+  "wall-concrete": { label: "Concrete" },
+  "wall-slats": { label: "Wood slats" },
+  "wall-brick": { label: "Brick" },
   "sky-clear": { label: "Clear sky" },
   "sky-clouds": { label: "Big clouds" },
   "sky-overcast": { label: "Overcast", light: [0.84, 0.88, 0.93] },
@@ -219,6 +228,28 @@ export function shapeOf(id, ratio) {
   return { name: at ? `-r${Math.round(drawn(id, at) * 100)}` : "", stretch, ratio: drawn(id, at) * stretch };
 }
 
+const lit = (id) => openJson(`scenes/${id}/raised.json`);
+const openJson = (address) => {
+  if (!kept.has(address)) kept.set(address, fetch(address).then((answer) => (answer.ok ? answer.json() : Promise.reject(new Error(`${address} is missing`)))).catch((error) => (kept.delete(address), Promise.reject(error))));
+  return kept.get(address);
+};
+
+/** Loads the pictures of what the letters are made of. */
+export async function openFinish(name) {
+  const { relief, skin } = finishes[name];
+  const [fine, own] = await Promise.all([openOnce(`finishes/maps/${relief}.webp`), skin ? openOnce(`finishes/maps/${skin}.webp`) : null]);
+  return { relief: fine, skin: own };
+}
+
+/** Loads a wall for a raised logo, as the wide or the tall camera saw it, with the light that falls on it. */
+async function openWall(id, pose, small) {
+  const key = `${id}/${pose}${small ? "-small" : ""}`;
+  const [framing, wall] = pose.split("-");
+  const [light, sun, room, sunOn, roomOn, around] = await Promise.all([lit(id), openOnce(`scenes/${key}-sun.webp`), openOnce(`scenes/${key}-room.webp`), ...["sun-on", "room-on", "around"].map((name) => openOnce(`scenes/${id}/${name}.webp`))]);
+  ready.add(key);
+  return { light, sun, room, sunOn, roomOn, around, framing, lens: light.lenses[framing], hue: light.hue[wall] };
+}
+
 /** Which pictures of a scene to use, from the wide or the tall camera: with a hanger or without, and in which shape. */
 export const posed = (id, framing, hanger, ratio) => (scenes[id].shapes && ratio ? framing + shapeOf(id, ratio).name : scenes[id].hanger && hanger !== "none" ? `${framing}-${hanger}` : framing);
 
@@ -234,6 +265,7 @@ export function framings(id) {
  * far lighter and sharp enough for the page; downloads use the full ones.
  */
 export function openScene(id, framing, small = false) {
+  if (scenes[id].raised) return openWall(id, framing, small);
   const key = `${id}/${framing}${small ? "-small" : ""}`;
   if (!kept.has(key)) {
     const at = (name) => openImage(`scenes/${key}-${name}.webp`);

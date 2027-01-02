@@ -62,6 +62,7 @@ These sizes match each scene and give the sharpest result.
 | Business cards | 2100 × 1200 px each |
 | Mug | 2000 × 2000 px |
 | Shop sign | 2000 × 2000 px |
+| 3D wall logo | An SVG, or 2000 px along the longest side, with a transparent background |
 
 Other dimensions work too. **Fill the space** crops the edges, and **Show all of it** leaves white around the image. On a T-shirt, see-through parts of your design show the shirt instead of white.
 
@@ -70,6 +71,10 @@ Other dimensions work too. **Fill the space** crops the edges, and **Show all of
 Type the width and height of your design under **Billboard dimensions** or **Banner dimensions**, in metres, feet, pixels or any other unit, and the board resizes to match. **Match my image** reads the size from your image. Your design is never stretched: if its proportions are different from the board's, it is cropped or shown whole, as you choose under **Image fit**. A billboard can be anything from three times as tall as it is wide to eight times as wide as it is tall, and a banner from about 55 to 245 cm wide at 200 cm tall.
 
 Under **Background**, put the billboard under a clear, cloudy, overcast, sunset or dusk sky, between city buildings, above trees or on a plain colour. The banner can stand in a white, brick, concrete, dark or green room, or at a trade fair, with its shadow on the floor and wall. Both can have a background of your own. Pick **No background** to download a PNG with just the billboard or banner, ready to place in another design. The T-shirts, shirts, vest, caps, hard hats and the mannequin in a studio can do the same.
+
+### A logo in 3D on a wall
+
+**3D wall logo** turns a flat logo into raised letters with real thickness, rounded edges and a shadow. Add an SVG, or a PNG or WebP with a transparent background. A logo on one plain colour is cut out for you, and a photo hangs as a whole panel. Under **Finish**, keep the logo's own colours, matt or glossy, or make it white, black, brushed steel, chrome, brushed or polished gold, copper, oak, walnut or marble, and set its size and depth. Under **Shadow**, make the shadow lighter or darker, turn it to any side, and make it shorter or longer. With a finish that is all one material, white or black details inside a colour are cut out, the way a sign maker would. Under **Wall**, choose plaster in any colour, a dark wall, concrete, wood slats or brick, or **No background** for a PNG with just the logo.
 
 ### T-shirts, shirts, a vest, a cap and a hard hat
 
@@ -105,7 +110,7 @@ Most scenes are modelled, lit and rendered in Blender, and more are coming. Want
 
 ## How the photos work
 
-The scenes were modelled and lit in Blender, apart from the T-shirt on a hanger, which is a real photo, and the front and back pairs, the caps and the hard hats, which were cut out of pictures made and sharpened with ChatGPT. The pairs hang on Blender hangers. All are separated into the same layers. Each render was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
+The scenes were modelled and lit in Blender, apart from the T-shirt on a hanger, which is a real photo, and the front and back pairs, the caps and the hard hats, which were cut out of pictures made and sharpened with ChatGPT. The pairs hang on Blender hangers. All are separated into the same layers. The 3D wall logo is the exception: Blender made the walls and the light, and the page raises your logo into them itself, following rays of light from the sun and the room. Each render was rendered twice: once with a white surface where the artwork goes, and once with a black one. Light adds up, so
 
 ```
 picture = black + artwork × (white − black)

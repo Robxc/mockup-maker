@@ -133,14 +133,17 @@ export function createPanels(resized, key = "mockup-maker-panels") {
   }
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
-  // Some groups only belong to some scenes.
+  // Some groups only belong to some scenes, or are called something else there.
   function offer() {
-    groups.forEach((group, at) => (tabs[at].hidden = group.hidden));
+    groups.forEach((group, at) => {
+      tabs[at].hidden = group.hidden;
+      if (tabs[at].textContent !== group.dataset.tab) tabs[at].textContent = group.dataset.tab;
+    });
     if (open?.hidden) choose(groups[0]);
     else if (last.hidden) last = groups[0];
   }
   const watch = new MutationObserver(offer);
-  for (const group of groups) watch.observe(group, { attributeFilter: ["hidden"] });
+  for (const group of groups) watch.observe(group, { attributeFilter: ["hidden", "data-tab"] });
 
   function arrange() {
     if (compact.matches) {

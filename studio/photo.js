@@ -1,5 +1,6 @@
 import { looks } from "./looks.js";
 import { buildMesh, centreCrop, spotGrid } from "./mesh.js";
+import { createRaiser } from "./raise.js";
 
 // Each scene was photographed twice in Blender: once with a white surface where the
 // artwork goes and once with a black one. Light adds up, so for any artwork
@@ -417,6 +418,25 @@ export function createPhotographer() {
     Object.assign(slot, { key: asked, average });
   }
 
+  let raiser = null;
+  /**
+   * Takes the picture of a logo that stands off a wall, as raise.js draws it. The returned canvas is reused too.
+   *
+   * @param {object} view the wall, its light and its camera, from `openWall`
+   * @param {{width: number, height: number, logo: object, finish: string, surface: object, scale: number, depth: number,
+   *   wall: string | null, shadow: number, turned: number, stretched: number, alone: boolean, passes: number, look: string, brightness: number,
+   *   warmth: number}} options `logo` is from `outlineOf`, `surface` from `openFinish`, `scale` and `depth` are 1 as it usually hangs,
+   *   and more `passes` make a smoother picture.
+   */
+  function raise(view, { width, height, wall, look, brightness, warmth, ...options }) {
+    raiser ??= createRaiser(gl, { program, texture, exposeTo });
+    canvas.width = width;
+    canvas.height = height;
+    const [wide, tall] = view.lens.reach;
+    raiser(negative, view, { ...options, width, height, crop: centreCrop(wide * 1000, tall * 1000, width / height), tint: wall ? linearHex(wall) : [1, 1, 1], deepFilm: deep });
+    return develop(negative, { width, height, look, brightness, warmth });
+  }
+
   /**
    * Takes the picture. The returned canvas is reused, so copy or save it before the next call.
    *
@@ -511,8 +531,15 @@ export function createPhotographer() {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
+    return develop(parted ? second : negative, { width, height, look, brightness, warmth });
+  }
+
+  // Turns the light that was caught into the finished picture.
+  function develop(film, { width, height, look, brightness, warmth }) {
+    gl.bindVertexArray(empty);
+    gl.viewport(0, 0, width, height);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, parted ? second.picture : negative.picture);
+    gl.bindTexture(gl.TEXTURE_2D, film.picture);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.useProgram(grade.made);
@@ -530,5 +557,5 @@ export function createPhotographer() {
     return canvas;
   }
 
-  return { take, canvas };
+  return { take, raise, canvas };
 }
